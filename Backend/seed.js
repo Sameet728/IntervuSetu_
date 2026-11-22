@@ -204,6 +204,7 @@ async function seed() {
         description: "AI-powered technical hiring for top engineering talent.",
         website: "https://techhire.demo",
         logo: "",
+        isVerified: true,
     });
     console.log(`   ✅ Org: ${org.name} (${org.email})`);
 
@@ -239,7 +240,7 @@ async function seed() {
         const user = await User.create({
             name: c.name,
             email: c.email,
-            password: await bcrypt.hash("candidate123", 12),
+            password: "candidate123",
             userType: c.userType,
             college: c.college || "",
             company: c.company || "",
@@ -250,6 +251,7 @@ async function seed() {
             targetRole: "Software Development Engineer",
             skills: c.skills,
             isActive: true,
+            isVerified: true,
         });
 
         const timeSecs = c.timeMin * 60;

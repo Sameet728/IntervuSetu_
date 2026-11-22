@@ -8,13 +8,13 @@ const registerValidation = [
   body("email")
     .trim()
     .isEmail().withMessage("Valid email is required")
-    .normalizeEmail(),
+    .normalizeEmail({ gmail_remove_dots: false }),
   body("password")
     .isLength({ min: 6 }).withMessage("Password must be at least 6 characters"),
 ];
 
 const loginValidation = [
-  body("email").trim().isEmail().withMessage("Valid email is required").normalizeEmail(),
+  body("email").trim().isEmail().withMessage("Valid email is required").normalizeEmail({ gmail_remove_dots: false }),
   body("password").notEmpty().withMessage("Password is required"),
 ];
 

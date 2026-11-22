@@ -70,7 +70,7 @@ if (process.env.NODE_ENV === "development") {
 }
 
 // ─── Health Check ───────────────────────────────────────────────────
-app.get("/health", (req, res) => {
+app.get(["/health", "/api/health"], (req, res) => {
   res.json({ status: "OK", timestamp: new Date().toISOString() });
 });
 
