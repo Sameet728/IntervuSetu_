@@ -342,11 +342,11 @@ const sendContactEmail = async (param1, param2) => {
   const visitorEmail = typeof param1 === "object" ? param1.email : param1;
   const rawMessage = typeof param1 === "object" ? param1.message : param2;
 
-  const senderEmail = process.env.RESEND_FROM || "onboarding@resend.dev";
-  const recipientEmail = process.env.CONTACT_TO_EMAIL || "mail.virajbankar@gmail.com";
+  const senderEmail = FROM_EMAIL;
+  const recipientEmail = process.env.CONTACT_TO_EMAIL;
 
   if (!recipientEmail) {
-    throw new Error("CONTACT_TO_EMAIL is not configured.");
+    throw new Error("CONTACT_TO_EMAIL is not configured in backend environment variables.");
   }
 
   const safeEmail = escapeHtml(visitorEmail);
@@ -362,7 +362,7 @@ const sendContactEmail = async (param1, param2) => {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>New Contact Form Submission - IntervuSetu</title>
+  <title>New Contact Form Submission – IntervuSetu</title>
 </head>
 <body style="margin:0;padding:0;background-color:#090d16;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e2e8f0;">
   <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#090d16;padding:40px 16px;">
@@ -435,18 +435,19 @@ const sendContactEmail = async (param1, param2) => {
     const { data, error } = await getResend().emails.send({
       from: senderEmail,
       to: [recipientEmail],
+      replyTo: visitorEmail,
       reply_to: visitorEmail,
-      subject: "New Contact Form Submission - IntervuSetu",
+      subject: "New Contact Form Submission – IntervuSetu",
       html,
     });
 
     if (error) {
-      console.error("Resend API Error (Contact):", error.message);
+      console.error("[Resend] API Error (Contact):", error.message);
       throw new Error(error.message);
     }
     return data;
   } catch (error) {
-    console.error("Failed to send contact email:", error.message || error);
+    console.error("[Resend] Failed to send contact email:", error.message || error);
     throw error;
   }
 };
