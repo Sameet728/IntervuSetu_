@@ -58,7 +58,7 @@ const sendInviteEmail = async ({ to, orgName, interviewTitle, role, joinUrl, dea
       </p>
     </div>
     <div style="border-top:1px solid #1e293b;padding:20px 32px;text-align:center;">
-      <p style="color:#334155;font-size:12px;margin:0;">Powered by InterviewAI • AI-Powered Technical Interviews</p>
+      <p style="color:#334155;font-size:12px;margin:0;">Powered by IntervuSetu • AI-Powered Technical Interviews</p>
     </div>
   </div>
 </body>
@@ -171,7 +171,7 @@ const sendOtpEmail = async ({ to, name, otp }) => {
     <div style="padding:40px 32px;text-align:center;">
       <p style="color:#52525b;font-size:16px;margin-top:0;">Hello ${name || 'there'},</p>
       <p style="color:#3f3f46;font-size:16px;line-height:1.6;margin-bottom:32px;">
-        We received a request to reset your password for your InterviewAI account. Use the code below to securely change your password.
+        We received a request to reset your password for your IntervuSetu account. Use the code below to securely change your password.
       </p>
       <div style="background:#f4f4f5;border-radius:12px;padding:24px;margin:0 auto 32px auto;max-width:300px;border:1px dashed #d4d4d8;">
         <p style="color:#18181b;font-size:36px;font-weight:800;letter-spacing:12px;margin:0;text-align:center;font-family:monospace;">${otp}</p>
@@ -182,7 +182,7 @@ const sendOtpEmail = async ({ to, name, otp }) => {
       </p>
     </div>
     <div style="background:#fafafa;border-top:1px solid #eaeaea;padding:24px 32px;text-align:center;">
-      <p style="color:#a1a1aa;font-size:12px;margin:0;">InterviewAI • Next-Gen Technical Interviews</p>
+      <p style="color:#a1a1aa;font-size:12px;margin:0;">IntervuSetu • Next-Gen Technical Interviews</p>
     </div>
   </div>
 </body>
@@ -226,7 +226,7 @@ const sendSignupOtpEmail = async ({ to, name, otp }) => {
     <div style="padding:40px 32px;text-align:center;">
       <p style="color:#52525b;font-size:16px;margin-top:0;">Welcome, ${name || 'there'}!</p>
       <p style="color:#3f3f46;font-size:16px;line-height:1.6;margin-bottom:32px;">
-        Thanks for starting your journey with InterviewAI. Please enter the verification code below to confirm your email address and activate your account.
+        Thanks for starting your journey with IntervuSetu. Please enter the verification code below to confirm your email address and activate your account.
       </p>
       <div style="background:#f4f4f5;border-radius:12px;padding:24px;margin:0 auto 32px auto;max-width:300px;border:1px dashed #d4d4d8;">
         <p style="color:#18181b;font-size:36px;font-weight:800;letter-spacing:12px;margin:0;text-align:center;font-family:monospace;">${otp}</p>
@@ -236,7 +236,7 @@ const sendSignupOtpEmail = async ({ to, name, otp }) => {
       </p>
     </div>
     <div style="background:#fafafa;border-top:1px solid #eaeaea;padding:24px 32px;text-align:center;">
-      <p style="color:#a1a1aa;font-size:12px;margin:0;">InterviewAI • Next-Gen Technical Interviews</p>
+      <p style="color:#a1a1aa;font-size:12px;margin:0;">IntervuSetu • Next-Gen Technical Interviews</p>
     </div>
   </div>
 </body>
@@ -247,7 +247,7 @@ const sendSignupOtpEmail = async ({ to, name, otp }) => {
     const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to: Array.isArray(to) ? to : [to],
-      subject: `Verify your InterviewAI account (${otp})`,
+      subject: `Verify your IntervuSetu account (${otp})`,
       html,
     });
     if (error) {
@@ -275,12 +275,12 @@ const sendWelcomeEmail = async ({ to, name }) => {
       <div style="background:rgba(255,255,255,0.15);width:64px;height:64px;border-radius:32px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:20px;">
         <span style="font-size:32px;">🚀</span>
       </div>
-      <h1 style="color:#ffffff;margin:0;font-size:32px;font-weight:800;letter-spacing:-1px;">Welcome to InterviewAI!</h1>
+      <h1 style="color:#ffffff;margin:0;font-size:32px;font-weight:800;letter-spacing:-1px;">Welcome to IntervuSetu!</h1>
     </div>
     <div style="padding:40px 32px;text-align:center;">
       <p style="color:#18181b;font-size:18px;font-weight:600;margin-top:0;">Your account is ready, ${name}.</p>
       <p style="color:#3f3f46;font-size:16px;line-height:1.6;margin-bottom:32px;">
-        We are thrilled to have you on board. InterviewAI is built to help you master technical interviews, practice with AI, and land your dream role with confidence.
+        We are thrilled to have you on board. IntervuSetu is built to help you master technical interviews, practice with AI, and land your dream role with confidence.
       </p>
       
       <div style="text-align:left;background:#f8fafc;padding:24px;border-radius:12px;margin-bottom:32px;border:1px solid #f1f5f9;">
@@ -292,12 +292,12 @@ const sendWelcomeEmail = async ({ to, name }) => {
         </ul>
       </div>
 
-      <a href="https://interviewai.app/dashboard" style="background:#0f172a;color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-weight:600;font-size:16px;display:inline-block;transition:all 0.2s;">
+      <a href="${process.env.CLIENT_URL || 'https://intervusetu.ai'}/dashboard" style="background:#0f172a;color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-weight:600;font-size:16px;display:inline-block;transition:all 0.2s;">
         Go to Dashboard
       </a>
     </div>
     <div style="background:#fafafa;border-top:1px solid #eaeaea;padding:24px 32px;text-align:center;">
-      <p style="color:#a1a1aa;font-size:12px;margin:0;">You are receiving this because you signed up for InterviewAI.</p>
+      <p style="color:#a1a1aa;font-size:12px;margin:0;">You are receiving this because you signed up for IntervuSetu.</p>
     </div>
   </div>
 </body>
@@ -308,7 +308,7 @@ const sendWelcomeEmail = async ({ to, name }) => {
     const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to: Array.isArray(to) ? to : [to],
-      subject: `Welcome to InterviewAI, ${name} 🎉`,
+      subject: `Welcome to IntervuSetu, ${name} 🎉`,
       html,
     });
     if (error) {

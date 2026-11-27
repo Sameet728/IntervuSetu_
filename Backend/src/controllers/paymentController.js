@@ -2,25 +2,27 @@ const Razorpay = require("razorpay");
 const crypto = require("crypto");
 const User = require("../models/User");
 
-// Initialize Razorpay
-// Note: You must add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env
+// Initialize Razorpay client
 const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID || "rzp_test_dummykey",
-  key_secret: process.env.RAZORPAY_KEY_SECRET || "dummysecret",
+  key_id: process.env.RAZORPAY_KEY_ID || "rzp_test_dummykey_intervusetu",
+  key_secret: process.env.RAZORPAY_KEY_SECRET || "dummysecret_for_dev_intervusetu",
 });
 
 /**
  * POST /api/payment/create-order
- * Create a Razorpay Order
+ * Create a Razorpay Order for Pro upgrade
  */
 const createOrder = async (req, res, next) => {
   try {
-    const amount = 499 * 100; // e.g. rs 499
+    const amount = 499 * 100; // ₹499 in paise = 49900 paise
 
     const options = {
       amount,
       currency: "INR",
       receipt: `receipt_order_${req.user.id}`,
+      notes: {
+        userId: req.user.id.toString(),
+      },
     };
 
     const order = await razorpay.orders.create(options);
@@ -37,58 +39,257 @@ const createOrder = async (req, res, next) => {
 
 /**
  * POST /api/payment/verify
- * Verify payment signature and upgrade user plan
+ * Verify payment signature and upgrade user plan (client flow)
  */
 const verifyPayment = async (req, res, next) => {
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
 
-    const body = razorpay_order_id + "|" + razorpay_payment_id;
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing required payment verification parameters.",
+      });
+    }
+
+    const secret = process.env.RAZORPAY_KEY_SECRET;
+    if (!secret) {
+      console.error("Payment verification error: RAZORPAY_KEY_SECRET is not configured");
+      return res.status(500).json({
+        success: false,
+        message: "Payment secret is not configured.",
+      });
+    }
+
+    const body = `${razorpay_order_id}|${razorpay_payment_id}`;
 
     const expectedSignature = crypto
-      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "dummysecret")
-      .update(body.toString())
+      .createHmac("sha256", secret)
+      .update(body)
       .digest("hex");
 
-    const isAuthentic = expectedSignature === razorpay_signature;
+    const expectedBuf = Buffer.from(expectedSignature, "utf8");
+    const sigBuf = Buffer.from(razorpay_signature, "utf8");
 
-    if (isAuthentic) {
-      // Upgrade user to PRO and record transaction
-      const transaction = {
-        orderId: razorpay_order_id,
-        paymentId: razorpay_payment_id,
-        amount: 499, // Fixed for now based on createOrder
-        currency: "INR",
-        status: "success",
-        date: new Date()
-      };
+    const isAuthentic =
+      expectedBuf.length === sigBuf.length &&
+      crypto.timingSafeEqual(expectedBuf, sigBuf);
 
-      const user = await User.findByIdAndUpdate(
-        req.user.id,
-        { 
-          $set: { plan: "pro" },
-          $push: { transactions: transaction }
-        },
-        { new: true }
+    if (!isAuthentic) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid payment signature.",
+      });
+    }
+
+    const currentUser = await User.findById(req.user.id);
+    if (!currentUser) {
+      return res.status(404).json({ success: false, message: "User not found." });
+    }
+
+    // Idempotency: verify if this payment or order was already processed
+    const alreadyProcessed =
+      currentUser.transactions &&
+      currentUser.transactions.some(
+        (t) =>
+          (t.paymentId && t.paymentId === razorpay_payment_id) ||
+          (t.orderId && t.orderId === razorpay_order_id)
       );
 
+    if (alreadyProcessed) {
       return res.json({
         success: true,
-        message: "Payment successful. Account upgraded to Pro!",
+        message: "Payment already verified. Account is Pro.",
         user: {
-          plan: user.plan,
+          plan: currentUser.plan || "pro",
         },
       });
-    } else {
-      return res.status(400).json({ success: false, message: "Invalid payment signature." });
     }
+
+    // Upgrade user to PRO and record transaction
+    const transaction = {
+      orderId: razorpay_order_id,
+      paymentId: razorpay_payment_id,
+      amount: 499,
+      currency: "INR",
+      status: "success",
+      date: new Date(),
+    };
+
+    currentUser.plan = "pro";
+    currentUser.transactions = currentUser.transactions || [];
+    currentUser.transactions.push(transaction);
+    await currentUser.save();
+
+    return res.json({
+      success: true,
+      message: "Payment successful. Account upgraded to Pro!",
+      user: {
+        plan: "pro",
+      },
+    });
   } catch (error) {
     console.error("Razorpay verify error:", error);
     res.status(500).json({ success: false, message: "Error verifying payment." });
   }
 };
 
+/**
+ * POST /api/payment/webhook
+ * Razorpay Webhook Handler (server-to-server webhook flow)
+ */
+const handleWebhook = async (req, res, next) => {
+  try {
+    const signature = req.headers["x-razorpay-signature"];
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+
+    // Fail closed: Webhook secret MUST be configured and MUST NOT fall back to key secret
+    if (!webhookSecret) {
+      console.error("Razorpay webhook error: RAZORPAY_WEBHOOK_SECRET is not configured");
+      return res.status(500).json({
+        success: false,
+        message: "Webhook secret is not configured.",
+      });
+    }
+
+    if (!signature) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing x-razorpay-signature header.",
+      });
+    }
+
+    // Compute signature using raw body buffer captured before JSON parsing
+    const rawBody =
+      req.rawBody ||
+      (typeof req.body === "string"
+        ? Buffer.from(req.body)
+        : Buffer.from(JSON.stringify(req.body)));
+
+    const expectedSignature = crypto
+      .createHmac("sha256", webhookSecret)
+      .update(rawBody)
+      .digest("hex");
+
+    const expectedBuf = Buffer.from(expectedSignature, "utf8");
+    const sigBuf = Buffer.from(signature, "utf8");
+
+    if (
+      expectedBuf.length !== sigBuf.length ||
+      !crypto.timingSafeEqual(expectedBuf, sigBuf)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid webhook signature.",
+      });
+    }
+
+    const { event, payload } = req.body || {};
+
+    // Validate supported event types
+    if (event !== "payment.captured" && event !== "order.paid") {
+      return res.status(200).json({
+        status: "ignored",
+        message: `Event ${event} ignored.`,
+      });
+    }
+
+    const paymentEntity = payload?.payment?.entity;
+    if (!paymentEntity) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing payment entity in payload.",
+      });
+    }
+
+    // Validate payment status is captured
+    if (paymentEntity.status !== "captured") {
+      return res.status(200).json({
+        status: "ignored",
+        message: `Payment status ${paymentEntity.status} is not captured.`,
+      });
+    }
+
+    // Verify payment amount matches Pro plan price (₹499 = 49900 paise) and currency is INR
+    if (paymentEntity.amount !== 49900 || paymentEntity.currency !== "INR") {
+      console.warn(
+        `Webhook payment amount or currency mismatch: amount=${paymentEntity.amount}, currency=${paymentEntity.currency}`
+      );
+      return res.status(400).json({
+        success: false,
+        message: "Payment amount or currency mismatch.",
+      });
+    }
+
+    // Identify user from notes.userId or search orderId
+    const notes = paymentEntity.notes || {};
+    let userId = notes.userId;
+
+    if (!userId && paymentEntity.order_id) {
+      const existingUser = await User.findOne({
+        "transactions.orderId": paymentEntity.order_id,
+      });
+      if (existingUser) {
+        userId = existingUser._id;
+      }
+    }
+
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        message: "Could not identify user for this payment.",
+      });
+    }
+
+    const targetUser = await User.findById(userId);
+    if (!targetUser) {
+      return res.status(404).json({
+        success: false,
+        message: "Target user not found.",
+      });
+    }
+
+    // Idempotency: verify if this payment or order was already processed
+    const isDuplicate =
+      targetUser.transactions &&
+      targetUser.transactions.some(
+        (t) =>
+          (t.paymentId && t.paymentId === paymentEntity.id) ||
+          (t.orderId && t.orderId === paymentEntity.order_id)
+      );
+
+    if (isDuplicate) {
+      return res.status(200).json({
+        status: "ok",
+        message: "Transaction already processed.",
+      });
+    }
+
+    // Grant Pro entitlement and record transaction
+    targetUser.plan = "pro";
+    targetUser.transactions = targetUser.transactions || [];
+    targetUser.transactions.push({
+      orderId: paymentEntity.order_id,
+      paymentId: paymentEntity.id,
+      amount: paymentEntity.amount / 100, // 499
+      currency: paymentEntity.currency,
+      status: "success",
+      date: new Date(),
+    });
+    await targetUser.save();
+
+    return res.status(200).json({
+      status: "ok",
+      message: "Payment processed and account upgraded.",
+    });
+  } catch (error) {
+    console.error("Webhook processing error:", error);
+    res.status(500).json({ success: false, message: "Webhook processing error." });
+  }
+};
+
 module.exports = {
   createOrder,
   verifyPayment,
+  handleWebhook,
 };

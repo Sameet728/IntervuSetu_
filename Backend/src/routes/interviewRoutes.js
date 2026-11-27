@@ -26,7 +26,7 @@ router.get("/prebuilt", getPrebuiltInterviews);
 router.use(protect);
 
 // POST   /api/interviews/prebuilt/:id/start → start ready-made interview instantly
-router.post("/prebuilt/:id/start", startPrebuiltInterview);
+router.post("/prebuilt/:id/start", checkUserPlan, startPrebuiltInterview);
 
 // POST   /api/interviews/create       → create interview + generate questions
 router.post("/create", checkUserPlan, createInterviewValidation, createInterview);

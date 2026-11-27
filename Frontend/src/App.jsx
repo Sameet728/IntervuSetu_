@@ -1,56 +1,63 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { useOrgAuth } from './context/OrgAuthContext'
 import LandingPage          from './pages/LandingPage'
-import LoginPage            from './pages/LoginPage'
-import RegisterPage         from './pages/RegisterPage'
-import ForgotPasswordPage   from './pages/ForgotPasswordPage'
-import DashboardPage        from './pages/DashboardPage'
-import CreateInterviewPage  from './pages/CreateInterviewPage'
-import InterviewRoomPage    from './pages/InterviewRoomPage'
-import ReportPage           from './pages/ReportPage'
-import ProfilePage          from './pages/ProfilePage'
-import JoinInterviewPage    from './pages/JoinInterviewPage'
-import OrgRegisterPage      from './pages/org/OrgRegisterPage'
-import OrgLoginPage         from './pages/org/OrgLoginPage'
-import OrgDashboardPage     from './pages/org/OrgDashboardPage'
-import OrgCreateInterviewPage from './pages/org/OrgCreateInterviewPage'
-import OrgLeaderboardPage   from './pages/org/OrgLeaderboardPage'
-import CandidateDetailPage  from './pages/org/CandidateDetailPage'
 import ProtectedRoute       from './components/layout/ProtectedRoute'
-import AptitudeSetupPage    from './pages/AptitudeSetupPage'
-import AptitudeTestScreen   from './pages/AptitudeTestScreen'
-import AptitudeReportPage   from './pages/AptitudeReportPage'
-import AptitudeDashboardPage from './pages/AptitudeDashboardPage'
-import AdminPanelPage       from './pages/AdminPanelPage'
-import OrgAptitudeCreatePage  from './pages/org/OrgAptitudeCreatePage'
-import OrgAptitudeResultsPage from './pages/org/OrgAptitudeResultsPage'
-import AptitudeJoinPage     from './pages/AptitudeJoinPage'
-import VoiceTestPage        from './pages/VoiceTestPage'
-import QwenTestPage         from './pages/QwenTestPage'
-import OfflineModelHub      from './pages/OfflineModelHub'
+
+// Code-split routes for optimal performance and minimal landing bundle
+const LoginPage              = lazy(() => import('./pages/LoginPage'))
+const RegisterPage           = lazy(() => import('./pages/RegisterPage'))
+const ForgotPasswordPage     = lazy(() => import('./pages/ForgotPasswordPage'))
+const DashboardPage          = lazy(() => import('./pages/DashboardPage'))
+const CreateInterviewPage    = lazy(() => import('./pages/CreateInterviewPage'))
+const InterviewRoomPage      = lazy(() => import('./pages/InterviewRoomPage'))
+const ReportPage             = lazy(() => import('./pages/ReportPage'))
+const ProfilePage            = lazy(() => import('./pages/ProfilePage'))
+const JoinInterviewPage      = lazy(() => import('./pages/JoinInterviewPage'))
+const OrgRegisterPage        = lazy(() => import('./pages/org/OrgRegisterPage'))
+const OrgLoginPage           = lazy(() => import('./pages/org/OrgLoginPage'))
+const OrgDashboardPage       = lazy(() => import('./pages/org/OrgDashboardPage'))
+const OrgCreateInterviewPage = lazy(() => import('./pages/org/OrgCreateInterviewPage'))
+const OrgLeaderboardPage     = lazy(() => import('./pages/org/OrgLeaderboardPage'))
+const CandidateDetailPage    = lazy(() => import('./pages/org/CandidateDetailPage'))
+const AptitudeSetupPage      = lazy(() => import('./pages/AptitudeSetupPage'))
+const AptitudeTestScreen     = lazy(() => import('./pages/AptitudeTestScreen'))
+const AptitudeReportPage     = lazy(() => import('./pages/AptitudeReportPage'))
+const AptitudeDashboardPage  = lazy(() => import('./pages/AptitudeDashboardPage'))
+const AdminPanelPage         = lazy(() => import('./pages/AdminPanelPage'))
+const OrgAptitudeCreatePage  = lazy(() => import('./pages/org/OrgAptitudeCreatePage'))
+const OrgAptitudeResultsPage = lazy(() => import('./pages/org/OrgAptitudeResultsPage'))
+const AptitudeJoinPage       = lazy(() => import('./pages/AptitudeJoinPage'))
+const VoiceTestPage          = lazy(() => import('./pages/VoiceTestPage'))
+const QwenTestPage           = lazy(() => import('./pages/QwenTestPage'))
+const OfflineModelHub        = lazy(() => import('./pages/OfflineModelHub'))
+
+function PageFallback() {
+  return (
+    <div className="grid min-h-dvh place-items-center bg-canvas">
+      <div className="flex flex-col items-center gap-3">
+        <span role="status" aria-label="Loading page" className="h-8 w-8 animate-spin rounded-full border-2 border-hairline-strong border-t-accent" />
+        <span className="text-2xs font-mono text-muted">IntervuSetu</span>
+      </div>
+    </div>
+  )
+}
 
 function OrgProtectedRoute() {
   const { org, orgLoading } = useOrgAuth()
-  if (orgLoading) return (
-    <div className="grid min-h-dvh place-items-center bg-canvas">
-      <span role="status" aria-label="Loading" className="h-8 w-8 animate-spin rounded-full border-2 border-hairline-strong border-t-accent" />
-    </div>
-  )
+  if (orgLoading) return <PageFallback />
   return org ? <Outlet /> : <Navigate to="/org/login" replace />
 }
 
 export default function App() {
   const { user, loading } = useAuth()
 
-  if (loading) return (
-    <div className="grid min-h-dvh place-items-center bg-canvas">
-      <span role="status" aria-label="Loading" className="h-8 w-8 animate-spin rounded-full border-2 border-hairline-strong border-t-accent" />
-    </div>
-  )
+  if (loading) return <PageFallback />
 
   return (
-    <Routes>
+    <Suspense fallback={<PageFallback />}>
+      <Routes>
       {/* Public */}
       <Route path="/"          element={<LandingPage />} />
       <Route path="/login"     element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
@@ -102,6 +109,7 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+  </Suspense>
   )
 }
 

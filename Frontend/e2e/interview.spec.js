@@ -21,10 +21,9 @@ test.describe('Interview Flows', () => {
   test('Public Pages Load', async ({ page }) => {
     // Test landing page
     await page.goto('/');
-    await expect(page.locator('text=Interview Simulation,')).toBeVisible();
+    await expect(page.locator('text=Interview practice')).toBeVisible();
 
-    // Test about or pricing if they exist
-    // Just click a button on the landing page to verify interaction
-    await expect(page.locator('a:has-text("Sign In")').first()).toBeVisible();
+    // Verify nav action
+    await expect(page.locator('a:has-text("Sign in")').first()).toBeVisible();
   });
 });

@@ -540,7 +540,7 @@ const startPrebuiltInterview = async (req, res, next) => {
       return res.status(404).json({ success: false, message: "Ready-made interview not found" });
     }
 
-    const userId = req.user?.id || req.user?._id || "660000000000000000000001";
+    const userId = req.user?.id || req.user?._id;
 
     // Enforce structured question ordering with mandatory self-intro as question 0
     const orderedQuestions = sortQuestionsStructured(template.questions, template.interviewType);
@@ -562,6 +562,12 @@ const startPrebuiltInterview = async (req, res, next) => {
       targetDuration: template.duration,
       status: "created",
     });
+
+    if (userId) {
+      await User.findByIdAndUpdate(userId, {
+        $push: { interviews: interview._id },
+      });
+    }
 
     res.status(201).json({
       success: true,

@@ -39,6 +39,12 @@ backend/uploads/
 # Misc scripts
 seed_out.txt
 
+# Playwright
+Frontend/playwright-report/
+Frontend/test-results/
+playwright-report/
+test-results/
+
 # Large AI models & weights (downloaded on demand)
 models/
 Backend/models/

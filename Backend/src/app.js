@@ -58,7 +58,12 @@ app.use("/api/auth", limiter);
 app.use("/api/org/auth", limiter);
 
 // ─── Body Parsing ───────────────────────────────────────────────────
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({
+  limit: "10mb",
+  verify: (req, _res, buf) => {
+    req.rawBody = buf;
+  },
+}));
 app.use(express.urlencoded({ extended: true }));
 
 // ─── Static Files (resume uploads) ──────────────────────────────────

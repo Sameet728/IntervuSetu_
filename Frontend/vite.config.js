@@ -10,4 +10,27 @@ export default defineConfig({
       '/ws': { target: 'ws://localhost:5000', ws: true },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('jspdf') || id.includes('jspdf-autotable')) {
+              return 'vendor-pdf'
+            }
+            if (id.includes('recharts')) {
+              return 'vendor-charts'
+            }
+            if (id.includes('@monaco-editor')) {
+              return 'vendor-monaco'
+            }
+            if (id.includes('gsap') || id.includes('framer-motion')) {
+              return 'vendor-animation'
+            }
+          }
+        },
+      },
+    },
+    chunkSizeWarningLimit: 600,
+  },
 })

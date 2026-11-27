@@ -14,7 +14,7 @@ export default defineConfig({
   use: {
     actionTimeout: 0,
     trace: 'on-first-retry',
-    baseURL: 'http://localhost:3000', // frontend vite server
+    baseURL: 'http://localhost:5173', // frontend vite server
   },
   projects: [
     {

@@ -15,6 +15,7 @@ const {
 } = require("../services/interviewService");
 const { handleCandidateInteraction } = require("../services/geminiService");
 const Interview = require("../models/Interview");
+const mongoose = require("mongoose");
 
 // Track active connections: interviewId → WebSocket
 const activeSessions = new Map();
@@ -81,6 +82,12 @@ const initializeSocket = (server) => {
       return;
     }
 
+    if (!mongoose.Types.ObjectId.isValid(interviewId)) {
+      send(ws, "error", { message: "Interview not found" });
+      ws.close(4003, "Not found");
+      return;
+    }
+
     // Async wrapper for DB validation
     (async () => {
       try {
@@ -88,6 +95,13 @@ const initializeSocket = (server) => {
         if (!interviewRecord) {
           send(ws, "error", { message: "Interview not found" });
           ws.close(4003, "Not found");
+          return;
+        }
+
+        // Verify that the interview has an owner and the authenticated candidate owns this interview
+        if (!interviewRecord.userId || interviewRecord.userId.toString() !== user.id.toString()) {
+          send(ws, "error", { message: "Unauthorized: You do not own this interview session" });
+          ws.close(4003, "Forbidden");
           return;
         }
 

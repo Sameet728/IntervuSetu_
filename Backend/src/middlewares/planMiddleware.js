@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const Interview = require("../models/Interview");
 
 const checkUserPlan = async (req, res, next) => {
   try {
@@ -15,8 +16,10 @@ const checkUserPlan = async (req, res, next) => {
     // FREE PLAN RESTRICTIONS
     const { difficulty, targetDuration, questionCount } = req.body;
 
-    // 1. Max 3 interviews total
-    if (user.interviews && user.interviews.length >= 3) {
+    // 1. Max 3 interviews total (authoritative source: MongoDB Interview collection)
+    const interviewCount = await Interview.countDocuments({ userId: req.user.id });
+
+    if (interviewCount >= 3) {
       return res.status(403).json({
         success: false,
         message: "Free plan limit reached: Maximum 3 interviews allowed. Please upgrade to Pro.",

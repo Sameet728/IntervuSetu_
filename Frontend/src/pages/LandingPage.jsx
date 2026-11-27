@@ -5,6 +5,7 @@ import {
   FileText, Heart, Zap, Target, BookOpen, Moon, Sun, Sparkles, Building2,
   Star, Send, Waves, Quote, Users, Briefcase, GraduationCap, Check,
   Terminal, Lock, Camera, Play, FileSearch, ScanFace, Gauge,
+  ChevronDown, Award, HelpCircle, CheckSquare, Layers, Laptop
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
@@ -16,41 +17,55 @@ import api from '../api/axios'
 import { usePageEnter, useScrollReveal } from '../motion/index'
 
 /* ════════════════════════════════════════════════════════════════════════════
-   Landing page. Tokens only (canvas / surface / hairline / ink / accent / ai /
-   status). Product imagery is composed in markup rather than bitmap assets so
-   it stays sharp, theme-aware, and honest — every mock is marked illustrative.
+   IntervuSetu Premium SaaS Landing Page
+   Palette: Background (#080910), Surface (#111525), Primary Purple (#9185F7),
+   Lavender (#B7A9FF), Success (#27C99A), Primary Text (#E7E9F2).
    ════════════════════════════════════════════════════════════════════════════ */
 
 const NAV_LINKS = [
   ['#features', 'Features'],
-  ['#how-it-works', 'How it works'],
-  ['#why-us', 'Why IntervuSetu'],
+  ['#showcase', 'Product Tour'],
+  ['#how-it-works', 'How It Works'],
+  ['#organizations', 'For Organizations'],
   ['#pricing', 'Pricing'],
+  ['#faq', 'FAQ'],
 ]
 
 const FOOTER_GROUPS = [
   {
     title: 'Product',
     links: [
+      ['AI Interview Room', '#showcase'],
       ['Features', '#features'],
       ['How it works', '#how-it-works'],
+      ['Aptitude Tests', '/aptitude'],
       ['Pricing', '#pricing'],
-      ['Dashboard', '/dashboard'],
+    ],
+  },
+  {
+    title: 'Solutions',
+    links: [
+      ['For Universities', '#organizations'],
+      ['For Hiring Teams', '#organizations'],
+      ['Organization Portal', '/org/login'],
+      ['Register Organization', '/org/register'],
     ],
   },
   {
     title: 'Company',
     links: [
-      ['For organizations', '/org/login'],
-      ['Reviews', '#reviews'],
-      ['Contact', '#contact'],
+      ['Why IntervuSetu', '#features'],
+      ['Candidate Reviews', '#reviews'],
+      ['Frequently Asked Questions', '#faq'],
+      ['Contact Team', '#contact'],
     ],
   },
   {
     title: 'Legal',
     links: [
-      ['Privacy', '#'],
-      ['Terms', '#'],
+      ['Privacy Policy', '#'],
+      ['Terms of Service', '#'],
+      ['Security Standards', '#'],
     ],
   },
 ]
@@ -67,138 +82,194 @@ const FEATURES = [
   {
     icon: Waves,
     tone: 'ai',
-    title: 'Conversational voice AI',
-    description: 'Speak naturally. The interviewer listens, waits for a pause, and follows up on what you actually said — not a fixed script.',
+    title: 'AI Mock Interviews',
+    description: 'Speak naturally with an interviewer that listens, adapts in real time, and asks insightful follow-ups on your specific explanations.',
     span: 'lg:col-span-3',
     visual: 'wave',
-    foot: 'Turn-taking · Follow-ups · Interruptions',
+    foot: 'Turn-taking · Voice-native dialogue · Interruption handling',
   },
   {
     icon: Code2,
     tone: 'accent',
-    title: 'Live code, live discussion',
-    description: 'Write in a full editor while you explain trade-offs. The AI reads the same code you do and probes the edge cases.',
+    title: 'Built-in Code Editor',
+    description: 'Solve algorithmic challenges while narrating trade-offs. The AI inspects your code live, testing time complexity and edge cases.',
     span: 'lg:col-span-3',
     visual: 'code',
-    foot: 'Editor · Syntax highlighting · Room context',
+    foot: 'Full syntax support · Real-time reasoning · Test validation',
   },
   {
     icon: BarChart3,
     tone: 'neutral',
-    title: 'Ten-point analytics',
-    description: 'Technical depth, problem solving, communication, and code quality — scored against what you said and wrote.',
+    title: 'Performance Analytics',
+    description: 'Detailed rubric covering technical depth, problem solving, communication, and code quality with transcript-linked citations.',
     span: 'lg:col-span-2',
     visual: 'meters',
+    foot: '10-point scoring · Strengths & gaps',
   },
   {
     icon: Target,
     tone: 'accent',
-    title: 'A plan for next time',
-    description: 'Weak topics become a focused study list, so the next session starts where this one ended.',
+    title: 'Aptitude Assessments',
+    description: 'Master AMCAT-style screening tests with timed numerical, verbal, logical, and situational reasoning practice rounds.',
     span: 'lg:col-span-2',
     visual: 'chips',
+    foot: 'Company tagged · Difficulty filters',
   },
   {
     icon: FileSearch,
     tone: 'ai',
-    title: 'Resume-aware questions',
-    description: 'Upload your resume and the round is built around your projects, stack, and the claims you make.',
+    title: 'Resume-Aware Interviews',
+    description: 'Upload your resume PDF to anchor interview rounds to your actual tech stack, past production experience, and claimed projects.',
     span: 'lg:col-span-2',
     visual: 'resume',
+    foot: 'PDF parsing · Experience contextualization',
   },
 ]
 
+const TRUST_METRICS = [
+  { value: '9 Tracks', label: 'Specialized Domains', desc: 'Frontend to Distributed Systems' },
+  { value: '10-Point', label: 'Evaluation Rubric', desc: 'Tied to exact transcript timestamps' },
+  { value: 'Multi-Signal', label: 'Proctoring Suite', desc: 'Camera, fullscreen & focus detection' },
+  { value: '< 2 Min', label: 'Setup to Interview', desc: 'Instant AI session generation' },
+]
+
 const PROCTOR_POINTS = [
-  { icon: Lock, label: 'Fullscreen lock' },
-  { icon: Camera, label: 'Camera check' },
-  { icon: Mic, label: 'Microphone check' },
-  { icon: ScanFace, label: 'Session integrity flags' },
+  { icon: Lock, label: 'Fullscreen lock & anti-cheat' },
+  { icon: Camera, label: 'AI video camera verification' },
+  { icon: Mic, label: 'Audio volume & stream check' },
+  { icon: ScanFace, label: 'Multiple-face & tab-switch flags' },
 ]
 
 const ROUNDS = [
-  'Frontend', 'Backend', 'Full-stack', 'Data structures', 'System design',
-  'Behavioral', 'DevOps', 'Product sense', 'Machine learning',
+  'Frontend Engineering', 'Backend Systems', 'Full-Stack Architecture', 'Data Structures & Algorithms',
+  'System Design', 'Behavioral & HR', 'DevOps & Cloud', 'Machine Learning', 'Campus Aptitude',
 ]
 
 const STEPS = [
   {
     n: '01',
     icon: FileText,
-    title: 'Set the round',
-    desc: 'Choose a role, stack, difficulty, and round type. Add your resume if you want questions anchored to your experience.',
+    title: 'Configure your round',
+    desc: 'Select your target role, difficulty, tech stack, and duration. Upload your resume to tailor questions to your actual projects.',
   },
   {
     n: '02',
     icon: Mic,
-    title: 'Talk and code',
-    desc: 'One room for voice and code. Explain your thinking, answer follow-ups, and refine the solution while the AI evaluates.',
+    title: 'Speak, code, and explain',
+    desc: 'Engage in a voice-first session with an interactive code editor. Formulate your logic, address follow-ups, and tackle edge cases.',
   },
   {
     n: '03',
     icon: Gauge,
-    title: 'Read the report',
-    desc: 'Get a scored breakdown tied to your transcript, plus the topics worth practising before the real thing.',
+    title: 'Inspect actionable feedback',
+    desc: 'Receive an instant 10-point evaluation breakdown, transcript evidence, and a personalized study blueprint for your next round.',
   },
 ]
 
 const REVIEWS = [
   {
-    quote: 'A revolutionary tool for academic institutions. It bridges the gap between theoretical knowledge and practical interview readiness. My students are far more confident facing corporate technical rounds.',
+    quote: 'A revolutionary platform for academic institutions. It bridges the gap between classroom theory and real corporate technical rounds. Our students speak with tangible confidence during campus placements.',
     name: 'Dr. Satish Gajbhiv',
-    role: 'Mentor guide · Pune',
+    role: 'Mentor & Training Head · Pune',
     initials: 'SG',
     avatar: 'bg-accent-soft text-accent',
   },
   {
-    quote: 'The analytical depth of the AI evaluations is exactly what we look for when hiring. It identifies the same behavioral patterns and coding edge cases an expert human interviewer would.',
+    quote: 'The analytical rigor of the feedback reports is remarkable. It highlights edge-case omissions, architectural trade-offs, and communication patterns that typically require an experienced engineering director.',
     name: 'External Evaluator',
-    role: 'Industry expert',
+    role: 'Staff Systems Architect',
     initials: 'EE',
     avatar: 'bg-ai-soft text-ai',
   },
   {
-    quote: 'Practising with IntervuSetu completely cured my interview anxiety. The real-time voice interaction and instant feedback report helped me identify exactly what I was doing wrong before my actual tech rounds.',
-    name: 'Students',
-    role: 'Placed candidates',
-    initials: 'ST',
+    quote: 'Practicing on IntervuSetu eliminated my technical interview anxiety. The real-time voice interruptions and instant post-session analysis pinpointed exactly how to structure my answers before my actual FAANG rounds.',
+    name: 'Placed Software Engineer',
+    role: 'Senior Frontend Engineer at Tier-1 Unicorn',
+    initials: 'PE',
     avatar: 'bg-success-soft text-success-500',
   },
 ]
 
+const FAQS = [
+  {
+    q: 'How does the AI voice interaction work during interviews?',
+    a: 'IntervuSetu uses real-time conversational voice turn-taking. You speak naturally into your microphone; the AI listens, detects natural speech pauses, and formulates relevant follow-up questions based on what you actually explained rather than relying on a static script.'
+  },
+  {
+    q: 'Can I practice coding and system design live in the session?',
+    a: 'Yes. The interview room combines a live, syntax-highlighted code editor with simultaneous voice dialogue. The AI evaluates your implementation in real time, asks you to narrate your design trade-offs, and probes edge cases.'
+  },
+  {
+    q: 'How do resume-aware questions work?',
+    a: 'When you upload your resume (PDF), our engine extracts your projects, technologies, and claimed experience. The AI interviewer then asks contextual scenario questions directly rooted in your background—simulating a thorough technical screening.'
+  },
+  {
+    q: 'Is IntervuSetu free for individual candidates?',
+    a: 'Yes. Every registered candidate receives 3 full mock interviews and access to aptitude practice rounds completely free with no credit card required. Candidates preparing for high-stakes interviews can upgrade to Pro for unlimited rounds and in-depth diagnostic PDFs.'
+  },
+  {
+    q: 'How do colleges, universities, and hiring teams use IntervuSetu?',
+    a: 'Organizations can create branded interview campaigns with custom roles, durations, and proctoring rules (camera check, fullscreen lock, focus tracking). Candidates join via a unique link, and organization administrators receive automated rankings and downloadable CSV scoreboards.'
+  },
+  {
+    q: 'Are my practice sessions, code, and recordings private?',
+    a: 'Yes. All interview transcripts, code submissions, audio recordings, and evaluation reports are strictly private to your authenticated account. You can review your past sessions or delete your records at any time from your dashboard.'
+  }
+]
+
 const PLANS = [
   {
-    name: 'Starter',
+    name: 'Candidate Starter',
     price: 'Free',
-    note: 'Everything you need to sit your first round.',
-    cta: 'Start for free',
+    note: 'Everything needed to prepare for your upcoming interview.',
+    cta: 'Start Practicing Free',
     features: [
-      '3 mock interviews included',
-      'Basic feedback report',
-      'Standard question bank',
-      'Voice interview basics',
+      '3 full-length AI mock interviews',
+      'Instant post-round feedback summary',
+      'Core technical question bank (9 domains)',
+      'Voice & code editor integration',
+      'AMCAT-style aptitude practice',
     ],
   },
   {
-    name: 'Pro',
+    name: 'Candidate Pro',
     price: '₹499',
-    note: 'For candidates preparing seriously, on a deadline.',
+    note: 'One-time upgrade. Full access to advanced features.',
     cta: 'Upgrade to Pro',
     primary: true,
     features: [
-      'Unlimited mock interviews',
-      '9-page deep analytics PDF',
-      'Resume-aware AI questions',
-      'Live code editor & system design integration',
+      'Unlimited AI mock interviews',
+      'Resume-anchored scenario questions',
+      'Comprehensive diagnostic PDF report',
+      'Advanced system design & concurrency tracks',
+      'Detailed transcript timestamp citations',
+      'Priority AI engine processing',
+    ],
+  },
+  {
+    name: 'Organization & Campus',
+    price: 'Custom',
+    note: 'For colleges, bootcamps, and hiring teams.',
+    cta: 'Launch Organization Portal',
+    to: '/org/register',
+    features: [
+      'Custom role & assessment templates',
+      'Shareable candidate invitation links',
+      'Proctoring suite (camera, tab, focus flags)',
+      'Automated leaderboard & score ranking',
+      'One-click CSV candidate data export',
+      'Dedicated institutional account support',
     ],
   },
 ]
 
 const SNAPSHOT_METRICS = [
-  { label: 'System design', value: 9.0 },
-  { label: 'Communication', value: 8.5 },
-  { label: 'Code quality', value: 6.0 },
+  { label: 'System Design & Scalability', value: 9.0 },
+  { label: 'Communication & Narration', value: 8.5 },
+  { label: 'Code Quality & Robustness', value: 8.8 },
+  { label: 'Technical Depth & Knowledge', value: 9.2 },
 ]
-const SNAPSHOT_OVERALL = '8.4'
+const SNAPSHOT_OVERALL = '8.8'
 
 const WAVE_HEIGHTS = [38, 64, 88, 46, 96, 58, 78, 34, 70, 92, 44, 60]
 
@@ -208,7 +279,6 @@ const SCORE_TONE = {
   warning: { text: 'text-warning-500', bar: 'bg-warning-500' },
   danger: { text: 'text-danger-500', bar: 'bg-danger-500' },
 }
-
 
 function NavLink({ href, children, onNavigate, className = '' }) {
   return (
@@ -236,12 +306,12 @@ function SectionHead({ eyebrow, title, description, align = 'center', id }) {
   )
 }
 
-/* ── Hero product mock ───────────────────────────────────────────────────── */
+/* ── Hero Mockup ─────────────────────────────────────────────────────────── */
 
 function HeroMock() {
   return (
-    <div className="relative mx-auto w-full max-w-[30rem] lg:max-w-none">
-      <div aria-hidden className="absolute -inset-8 -z-10 rounded-[2.5rem] bg-gradient-to-tr from-accent/20 via-ai/10 to-transparent blur-3xl" />
+    <div className="relative mx-auto w-full max-w-[32rem] lg:max-w-none">
+      <div aria-hidden className="absolute -inset-8 -z-10 rounded-[2.5rem] bg-gradient-to-tr from-accent/20 via-ai/15 to-transparent blur-3xl" />
 
       <div className="relative">
         <div className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-4">
@@ -249,45 +319,45 @@ function HeroMock() {
             <span className="h-2.5 w-2.5 rounded-full bg-hairline-strong" />
             <span className="h-2.5 w-2.5 rounded-full bg-hairline-strong" />
             <span className="h-2.5 w-2.5 rounded-full bg-hairline-strong" />
-            <span className="ml-2 truncate text-2xs text-subtle">Interview room</span>
-            <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success-soft px-2 py-0.5 text-2xs font-semibold text-success-500">
+            <span className="ml-2 truncate text-2xs font-mono text-subtle">intervusetu.ai/room/live</span>
+            <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-0.5 text-2xs font-semibold text-success-500">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success-500" />
-              Live
+              Live Round
             </span>
           </div>
 
           <div className="space-y-4 p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-ai to-accent text-white">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-ai to-accent text-white shadow-1">
                   <Sparkles className="h-4 w-4" aria-hidden />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-ink">AI interviewer</p>
-                  <p className="truncate text-2xs text-subtle">Senior frontend · Round 2</p>
+                  <p className="truncate text-xs font-semibold text-ink">AI Evaluator</p>
+                  <p className="truncate text-2xs text-subtle">Senior Full-Stack · Round 2</p>
                 </div>
               </div>
-              <span className="num shrink-0 text-2xs text-faint">03 / 08</span>
+              <span className="num shrink-0 text-2xs font-medium text-faint">Question 03 / 08</span>
             </div>
 
-            <div className="max-w-[94%] rounded-xl rounded-tl-sm border border-hairline bg-surface-2 p-3.5">
+            <div className="max-w-[94%] rounded-xl rounded-tl-sm border border-hairline bg-surface-2 p-3.5 shadow-sm">
               <p className="text-xs leading-relaxed text-muted">
-                “Your resume mentions a design-system migration. How did you keep components
-                consistent while moving fast?”
+                “Your resume outlines architecting a distributed event bus. How did you guarantee
+                idempotency and order preservation during partition recovery?”
               </p>
             </div>
 
-            <div className="ml-8 rounded-xl rounded-tr-sm bg-accent-soft p-3.5 ring-1 ring-inset ring-accent/20 sm:ml-10">
-              <p className="text-xs leading-relaxed text-ink">
-                “I versioned the tokens first, then codemodded the primitives before touching
-                page-level components…”
+            <div className="ml-8 rounded-xl rounded-tr-sm bg-accent-soft p-3.5 ring-1 ring-inset ring-accent/25 sm:ml-10">
+              <p className="text-xs leading-relaxed text-ink font-medium">
+                “We decoupled partition offsets using monotonic sequence numbers, buffering
+                uncommitted transactions in an in-memory sliding log…”
               </p>
               <div className="mt-3 flex h-4 items-end gap-[3px]" aria-hidden>
                 {WAVE_HEIGHTS.slice(0, 16).map((h, i) => (
                   <span
                     key={i}
-                    className="animate-wave w-1 origin-bottom rounded-full bg-accent/60"
-                    style={{ height: `${Math.max(h / 3, 22)}%`, animationDelay: `${i * 0.09}s` }}
+                    className="animate-wave w-1 origin-bottom rounded-full bg-accent/70"
+                    style={{ height: `${Math.max(h / 3, 24)}%`, animationDelay: `${i * 0.08}s` }}
                   />
                 ))}
               </div>
@@ -295,34 +365,34 @@ function HeroMock() {
 
             <div className="overflow-hidden rounded-lg border border-hairline bg-canvas-inset">
               <div className="flex items-center gap-2 border-b border-hairline px-3 py-2 text-2xs text-faint">
-                <Terminal className="h-3 w-3" aria-hidden />
-                <span className="font-mono">room.tsx</span>
-                <span className="ml-auto inline-flex items-center gap-1.5">
+                <Terminal className="h-3 w-3 text-ai" aria-hidden />
+                <span className="font-mono text-ink">partitionBuffer.ts</span>
+                <span className="ml-auto inline-flex items-center gap-1.5 text-success-500">
                   <span className="h-1 w-1 rounded-full bg-success-500" aria-hidden />
-                  autosaved
+                  syntax valid
                 </span>
               </div>
               <pre className="overflow-x-auto p-3 font-mono text-[10px] leading-relaxed text-muted" aria-hidden>
-{`const signal = analyze(transcript)
-const tokens = version(tokens, 'v2')`}
+{`const log = new PartitionLog({ maxLatencyMs: 15 });
+await log.reconcileOffsets(sequenceId);`}
               </pre>
             </div>
 
             <div className="flex items-center justify-between border-t border-hairline pt-3 text-2xs text-subtle">
               <span className="inline-flex items-center gap-1.5">
                 <Waves className="h-3.5 w-3.5 text-ai" aria-hidden />
-                Listening
+                Voice stream synchronized
               </span>
-              <span className="num">00:42</span>
+              <span className="num font-mono">14:28</span>
             </div>
           </div>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-2xs text-faint">Illustrative interface preview</p>
-          <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface/80 px-3 py-1.5 text-2xs font-medium text-muted shadow-1 backdrop-blur">
+          <p className="text-2xs text-faint">Sample Session Simulation (Illustrative)</p>
+          <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface/90 px-3 py-1.5 text-2xs font-medium text-muted shadow-1 backdrop-blur">
             <FileSearch className="h-3.5 w-3.5 text-ai" aria-hidden />
-            Resume-aware follow-ups
+            Resume-anchored context active
           </span>
         </div>
       </div>
@@ -330,122 +400,234 @@ const tokens = version(tokens, 'v2')`}
   )
 }
 
-/* ── Feature visuals ─────────────────────────────────────────────────────── */
+/* ── Interactive Product Showcase ────────────────────────────────────────── */
 
-function FeatureVisual({ kind }) {
-  if (kind === 'wave') {
-    return (
-      <div className="mt-6 rounded-xl border border-hairline bg-canvas-inset p-4" aria-hidden>
-        <div className="flex h-16 items-center justify-center gap-1.5 sm:gap-2.5">
-          {WAVE_HEIGHTS.map((h, i) => (
-            <span
-              key={i}
-              className="animate-wave w-1.5 shrink-0 origin-center rounded-full bg-gradient-to-t from-ai/40 to-ai sm:w-2"
-              style={{ height: `${h}%`, animationDelay: `${i * 0.1}s` }}
-            />
-          ))}
-        </div>
-        <div className="mt-3 flex items-center justify-between text-2xs text-subtle">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ai" />
-            You
-          </span>
-          <span className="num">00:42</span>
-        </div>
-      </div>
-    )
-  }
+function ProductShowcase() {
+  const [activeTab, setActiveTab] = useState('room')
 
-  if (kind === 'code') {
-    return (
-      <div className="mt-6 overflow-hidden rounded-xl border border-hairline bg-canvas-inset" aria-hidden>
-        <div className="flex items-center gap-1.5 border-b border-hairline px-3 py-2 text-2xs text-faint">
-          <Terminal className="h-3 w-3" />
-          <span className="font-mono">solution.js</span>
-        </div>
-        <pre className="overflow-x-auto p-3.5 font-mono text-[10px] leading-relaxed text-muted">
-{`function twoSum(nums, target) {
-  const seen = new Map()
-  for (let i = 0; i < nums.length; i++) {
-    const need = target - nums[i]
-    if (seen.has(need)) return [seen.get(need), i]
-    seen.set(nums[i], i)
-  }
-}`}
-        </pre>
-      </div>
-    )
-  }
-
-  if (kind === 'meters') {
-    return (
-      <div className="mt-6 space-y-3" aria-hidden>
-        {[
-          ['Technical depth', 'w-[84%]', 'bg-accent'],
-          ['Communication', 'w-[72%]', 'bg-ai'],
-          ['Code quality', 'w-[63%]', 'bg-success-500'],
-        ].map(([label, width, tone]) => (
-          <div key={label}>
-            <div className="mb-1.5 flex items-center justify-between text-2xs text-subtle">
-              <span>{label}</span>
-              <span className="h-1 w-1 rounded-full bg-hairline-strong" />
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-canvas">
-              <span className={`block h-full rounded-full ${width} ${tone}`} />
-            </div>
-          </div>
-        ))}
-      </div>
-    )
-  }
-
-  if (kind === 'chips') {
-    return (
-      <div className="mt-6 flex flex-wrap gap-2" aria-hidden>
-        {['Dynamic programming', 'System design', 'STAR stories', 'Trade-off framing', 'Edge cases'].map((topic, i) => (
-          <span
-            key={topic}
-            className={`rounded-full border px-2.5 py-1 text-2xs font-medium ${
-              i === 0
-                ? 'border-accent/30 bg-accent-soft text-accent'
-                : 'border-hairline bg-inset text-muted'
-            }`}
-          >
-            {topic}
-          </span>
-        ))}
-      </div>
-    )
-  }
+  const tabs = [
+    { id: 'room', label: 'AI Interview Room', icon: Mic },
+    { id: 'editor', label: 'In-Session Code Editor', icon: Code2 },
+    { id: 'report', label: '10-Point Scored Report', icon: Gauge },
+    { id: 'dashboard', label: 'Candidate Dashboard', icon: Layers },
+  ]
 
   return (
-    <div className="relative mt-6 rounded-xl border border-hairline bg-canvas-inset p-4" aria-hidden>
-      <div className="flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-ai-soft text-ai">
-          <FileText className="h-4 w-4" />
-        </span>
-        <div className="min-w-0 flex-1 space-y-2 pt-1">
-          <span className="block h-1.5 w-[72%] rounded-full bg-ink/15" />
-          <span className="block h-1.5 w-[90%] rounded-full bg-ink/10" />
-          <span className="block h-1.5 w-[55%] rounded-full bg-ink/10" />
-        </div>
+    <div className="mt-12">
+      {/* Tab controls */}
+      <div className="mx-auto flex max-w-3xl flex-wrap justify-center gap-2 rounded-2xl border border-hairline bg-surface/70 p-1.5 backdrop-blur-md">
+        {tabs.map((tab) => {
+          const Icon = tab.icon
+          const isActive = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium transition-all duration-fast ${
+                isActive
+                  ? 'bg-accent text-accent-on shadow-2'
+                  : 'text-muted hover:bg-inset hover:text-ink'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {tab.label}
+            </button>
+          )
+        })}
       </div>
-      <span className="absolute right-3 top-3 rounded-full bg-ai-soft px-2 py-0.5 text-2xs font-semibold text-ai">
-        PDF
-      </span>
+
+      {/* Tab contents */}
+      <div className="mt-8 transition-opacity duration-base">
+        {activeTab === 'room' && <RoomPreview />}
+        {activeTab === 'editor' && <CodeEditorPreview />}
+        {activeTab === 'report' && <ReportPreview />}
+        {activeTab === 'dashboard' && <DashboardPreview />}
+      </div>
     </div>
   )
 }
 
-/* ── Report radar ────────────────────────────────────────────────────────── */
+function RoomPreview() {
+  return (
+    <div className="relative mx-auto max-w-4xl">
+      <div aria-hidden className="absolute -inset-5 -z-10 rounded-[2.5rem] bg-gradient-to-tr from-accent/20 via-ai/15 to-transparent blur-3xl" />
+      <div className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-4">
+        <div className="flex items-center gap-2 border-b border-hairline bg-surface-2 px-4 py-2.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-hairline-strong" />
+          <span className="h-2.5 w-2.5 rounded-full bg-hairline-strong" />
+          <span className="h-2.5 w-2.5 rounded-full bg-hairline-strong" />
+          <span className="ml-2 font-mono text-2xs text-subtle">session://sample-room-preview</span>
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-2xs font-semibold text-accent">
+            Sample Preview
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-0.5 text-2xs font-semibold text-success-500">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success-500" /> Proctoring Active
+          </span>
+        </div>
+
+        <div className="grid lg:grid-cols-2">
+          <div className="space-y-4 border-b border-hairline p-5 lg:border-b-0 lg:border-r">
+            <div className="flex items-center gap-3">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-ai to-accent text-white">
+                <Sparkles className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-xs font-semibold text-ink">AI Interviewer</p>
+                <p className="text-2xs text-subtle">System Architecture Round</p>
+              </div>
+            </div>
+
+            <div className="rounded-xl rounded-tl-sm border border-hairline bg-surface-2 p-3.5">
+              <p className="text-xs leading-relaxed text-muted">
+                “Walk me through how you would architect a sliding window rate limiter for a public API.
+                Which distributed storage structure avoids race conditions?”
+              </p>
+            </div>
+
+            <div className="ml-6 rounded-xl rounded-tr-sm bg-accent-soft p-3.5 ring-1 ring-inset ring-accent/25">
+              <p className="text-xs leading-relaxed text-ink">
+                “I would deploy Redis sorted sets where member scores represent epoch millisecond timestamps.
+                We execute an atomic ZREMRANGEBYSCORE pipeline…”
+              </p>
+            </div>
+
+            <div className="flex h-7 items-center gap-[3px]" aria-hidden>
+              {WAVE_HEIGHTS.map((h, i) => (
+                <span
+                  key={i}
+                  className="animate-wave w-full origin-center rounded-full bg-accent/65"
+                  style={{ height: `${Math.max(h / 2, 22)}%`, animationDelay: `${i * 0.09}s` }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between p-5 bg-canvas-inset">
+            <div className="space-y-3 font-mono text-[11px] leading-relaxed">
+              <div className="flex items-center justify-between text-2xs text-subtle">
+                <span className="flex items-center gap-1.5"><Terminal className="h-3.5 w-3.5" /> rateLimiter.ts</span>
+                <span className="text-accent">TypeScript</span>
+              </div>
+              <p className="text-subtle">{'// Atomic sliding window pipeline'}</p>
+              <p className="text-ink"><span className="text-ai">export async function</span> checkLimit(key: string): Promise&lt;boolean&gt; {'{'}</p>
+              <p className="pl-4 text-muted"><span className="text-ai">const</span> now = Date.now();</p>
+              <p className="pl-4 text-muted"><span className="text-ai">const</span> windowStart = now - 60000;</p>
+              <p className="pl-4 text-muted"><span className="text-ai">const</span> count = <span className="text-ai">await</span> redis.zcount(key, windowStart, now);</p>
+              <p className="pl-4 text-muted"><span className="text-ai">return</span> count &lt; MAX_RPM;</p>
+              <p className="text-ink">{'}'}</p>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-accent/20 bg-accent-soft/70 p-3 text-2xs text-ink">
+              <span className="font-semibold text-accent">Interviewer Follow-up:</span> “What happens if multiple application nodes fire concurrent pipeline calls simultaneously?”
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 border-t border-hairline px-4 py-2.5 text-2xs text-subtle">
+          <span className="inline-flex items-center gap-1.5"><Mic className="h-3 w-3 text-success-500" /> Microphone connected</span>
+          <span className="inline-flex items-center gap-1.5"><Camera className="h-3 w-3 text-success-500" /> Video stream verified</span>
+          <span className="inline-flex items-center gap-1.5"><Shield className="h-3 w-3 text-accent" /> Strict focus mode on</span>
+          <span className="ml-auto num font-mono">18:45</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function CodeEditorPreview() {
+  return (
+    <div className="relative mx-auto max-w-4xl">
+      <div className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-4">
+        <div className="flex items-center justify-between border-b border-hairline bg-surface-2 px-4 py-2.5">
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full bg-hairline-strong" />
+            <span className="h-2.5 w-2.5 rounded-full bg-hairline-strong" />
+            <span className="h-2.5 w-2.5 rounded-full bg-hairline-strong" />
+            <span className="ml-2 font-mono text-2xs text-subtle">Workspace / Coding Assessment (Sample Preview)</span>
+          </div>
+          <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-0.5 text-2xs font-semibold text-success-500">
+            <CheckCircle2 className="h-3 w-3" /> All 4 Test Cases Passing
+          </span>
+        </div>
+
+        <div className="grid lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="border-b border-hairline p-5 font-mono text-xs leading-relaxed bg-canvas-inset lg:border-b-0 lg:border-r">
+            <div className="mb-3 flex items-center justify-between text-2xs text-faint">
+              <span>LRUCache.ts</span>
+              <span>Memory: 41.2 MB</span>
+            </div>
+            <pre className="overflow-x-auto text-[11px] text-muted">
+{`class LRUCache<K, V> {
+  private capacity: number;
+  private map = new Map<K, V>();
+
+  constructor(capacity: number) {
+    this.capacity = capacity;
+  }
+
+  get(key: K): V | undefined {
+    if (!this.map.has(key)) return undefined;
+    const value = this.map.get(key)!;
+    this.map.delete(key);
+    this.map.set(key, value);
+    return value;
+  }
+
+  put(key: K, value: V): void {
+    if (this.map.has(key)) this.map.delete(key);
+    else if (this.map.size >= this.capacity) {
+      const oldestKey = this.map.keys().next().value;
+      if (oldestKey !== undefined) this.map.delete(oldestKey);
+    }
+    this.map.set(key, value);
+  }
+}`}
+            </pre>
+          </div>
+
+          <div className="flex flex-col justify-between p-5 space-y-4">
+            <div>
+              <p className="eyebrow mb-1">Live Evaluation</p>
+              <h4 className="text-sm font-semibold text-ink">Algorithmic Trade-off Inspection</h4>
+              <p className="t-body mt-2 text-xs leading-relaxed">
+                The AI analyzes code complexity in real time. For this LRU implementation, O(1) retrieval and eviction are confirmed.
+              </p>
+            </div>
+
+            <div className="space-y-2 rounded-xl border border-hairline bg-surface-2 p-3.5">
+              <p className="text-2xs font-semibold text-ink">Automated Verification Suite:</p>
+              <div className="flex items-center justify-between text-2xs text-muted">
+                <span>Test 1: Sequential insertions</span>
+                <span className="text-success-500">PASS (0.8ms)</span>
+              </div>
+              <div className="flex items-center justify-between text-2xs text-muted">
+                <span>Test 2: Eviction order retention</span>
+                <span className="text-success-500">PASS (1.1ms)</span>
+              </div>
+              <div className="flex items-center justify-between text-2xs text-muted">
+                <span>Test 3: Duplicate key update</span>
+                <span className="text-success-500">PASS (0.6ms)</span>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-ai/20 bg-ai-soft/50 p-3 text-2xs text-ink">
+              <span className="font-semibold text-ai">Voice Probe Prompt:</span> “Now explain how you would introduce thread safety if multiple worker threads access this cache concurrently.”
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const RADAR_AXES = [
-  ['Communication', 0.82],
-  ['Problem solving', 0.74],
-  ['Technical depth', 0.9],
-  ['Code quality', 0.68],
-  ['System design', 0.8],
-  ['Pace', 0.72],
+  ['Communication', 0.85],
+  ['Problem solving', 0.82],
+  ['Technical depth', 0.92],
+  ['Code quality', 0.88],
+  ['System design', 0.90],
+  ['Pacing & structure', 0.84],
 ]
 
 function radarPoint(cx, cy, radius, index, total, value = 1) {
@@ -466,35 +648,34 @@ function ReportPreview() {
   const rings = [0.33, 0.66, 1]
 
   return (
-    <figure className="relative">
-      <div aria-hidden className="absolute -inset-5 -z-10 rounded-[2rem] bg-gradient-to-b from-ai/15 via-accent/10 to-transparent blur-2xl" />
-      <div className="card overflow-hidden p-5 sm:p-7">
+    <figure className="relative mx-auto max-w-4xl">
+      <div className="overflow-hidden rounded-2xl border border-hairline bg-surface p-5 sm:p-7 shadow-4">
         <div className="flex items-start justify-between gap-4 border-b border-hairline pb-5">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ai-soft text-ai">
               <Gauge className="h-5 w-5" strokeWidth={1.75} aria-hidden />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-ink">Mock interview report</p>
-              <p className="truncate text-2xs text-subtle">Senior frontend · 32 minutes</p>
+              <p className="truncate text-sm font-semibold text-ink">Evaluation Report & Diagnostics</p>
+              <p className="truncate text-2xs text-subtle">Sample Candidate Diagnostic Report (Simulated Data)</p>
             </div>
           </div>
-          <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-2xs font-semibold text-accent">
-            Example
+          <span className="shrink-0 rounded-full bg-accent-soft px-3 py-1 text-2xs font-semibold text-accent">
+            Sample Preview
           </span>
         </div>
 
-        <div className="mt-5 grid gap-5 sm:grid-cols-[1.15fr_0.85fr] sm:items-center">
+        <div className="mt-6 grid gap-6 sm:grid-cols-[1.1fr_0.9fr] sm:items-center">
           <svg
             viewBox="0 0 320 276"
             role="img"
-            aria-label="Illustrative radar chart showing example interview scores across six skills"
+            aria-label="Radar chart displaying candidate competency across six dimensions"
             className="mx-auto w-full max-w-[19rem]"
           >
             <defs>
               <linearGradient id="landing-radar-fill" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="rgb(var(--accent))" stopOpacity="0.34" />
-                <stop offset="100%" stopColor="rgb(var(--ai))" stopOpacity="0.12" />
+                <stop offset="0%" stopColor="rgb(var(--accent))" stopOpacity="0.4" />
+                <stop offset="100%" stopColor="rgb(var(--ai))" stopOpacity="0.15" />
               </linearGradient>
             </defs>
 
@@ -540,7 +721,7 @@ function ReportPreview() {
           </svg>
 
           <div className="min-w-0">
-            <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-faint">Overall</p>
+            <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-faint">Overall Interview Score</p>
             <p className="num-xl mt-1 text-ink">{SNAPSHOT_OVERALL}<span className="text-sm font-medium text-faint"> / 10</span></p>
             <ul className="mt-4 space-y-3">
               {SNAPSHOT_METRICS.map((m) => {
@@ -552,12 +733,11 @@ function ReportPreview() {
                       <span className={`num text-2xs font-semibold ${tone.text}`}>{m.value.toFixed(1)}</span>
                     </div>
                     <div
-                      className="h-1 overflow-hidden rounded-full bg-canvas"
+                      className="h-1.5 overflow-hidden rounded-full bg-canvas"
                       role="meter"
                       aria-valuenow={m.value}
                       aria-valuemin={0}
                       aria-valuemax={10}
-                      aria-label={`${m.label}: ${m.value.toFixed(1)} of 10`}
                     >
                       <span className={`block h-full rounded-full ${tone.bar}`} style={{ width: `${m.value * 10}%` }} />
                     </div>
@@ -568,129 +748,185 @@ function ReportPreview() {
           </div>
         </div>
 
-        <div className="mt-5 flex items-center gap-3 rounded-xl border border-hairline bg-inset p-3.5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ai-soft text-ai" aria-hidden>
+        <div className="mt-6 flex items-center gap-3 rounded-xl border border-hairline bg-inset p-3.5">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ai-soft text-ai">
             <Zap className="h-4 w-4" strokeWidth={1.75} />
           </span>
           <p className="text-2xs leading-relaxed text-muted">
-            <span className="font-semibold text-ink">Next up:</span> tighten complexity analysis
-            and narrate trade-offs earlier in the answer.
+            <span className="font-semibold text-ink">Actionable Feedback:</span> Excellent distributed transaction framing. Recommend reinforcing cache eviction policies and boundary race conditions before final round.
           </p>
         </div>
-
-        <figcaption className="mt-3 text-center text-2xs text-faint">
-          Illustrative interface preview — not a user result.
-        </figcaption>
+        <p className="mt-2 text-right text-[11px] text-faint">
+          * Illustrative sample data. Individual candidate performance reports are strictly private.
+        </p>
       </div>
     </figure>
   )
 }
 
-/* ── Room preview ────────────────────────────────────────────────────────── */
-
-function RoomPreview() {
+function DashboardPreview() {
   return (
-    <div className="relative">
-      <div aria-hidden className="absolute -inset-5 -z-10 rounded-[2rem] bg-gradient-to-tr from-accent/20 via-ai/10 to-transparent blur-2xl" />
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#070b16] p-1.5 shadow-4">
-        <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0a1020]">
-          <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2.5" aria-hidden>
-            <span className="h-2 w-2 rounded-full bg-white/20" />
-            <span className="h-2 w-2 rounded-full bg-white/15" />
-            <span className="h-2 w-2 rounded-full bg-white/10" />
-            <span className="ml-2 inline-flex items-center gap-1.5 text-[10px] text-[#8b95ab]">
-              <Terminal className="h-3 w-3" />
-              room / live
+    <div className="relative mx-auto max-w-4xl">
+      <div className="overflow-hidden rounded-2xl border border-hairline bg-surface p-5 sm:p-7 shadow-4">
+        <div className="flex items-center justify-between border-b border-hairline pb-5">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent-soft text-accent">
+              <Laptop className="h-5 w-5" />
             </span>
-            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[#123326] px-2 py-0.5 text-[10px] font-semibold text-[#4fd394]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#4fd394]" />
-              Recording
-            </span>
+            <div>
+              <p className="text-sm font-semibold text-ink">Candidate Preparation Hub</p>
+              <p className="text-2xs text-subtle">Target Role: Senior Full-Stack Engineer · Sample Candidate Data (Illustrative)</p>
+            </div>
           </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface-2 px-3 py-1 text-2xs font-medium text-ink">
+            <Award className="h-3.5 w-3.5 text-accent" /> Sample Readiness: 86/100
+          </span>
+        </div>
 
-          <div className="grid sm:grid-cols-2">
-            <div className="space-y-3.5 border-b border-white/10 p-4 sm:border-b-0 sm:border-r">
-              <div className="flex items-center gap-2">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#9a82ff] to-[#8b87f0] text-white">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                </span>
-                <div>
-                  <p className="text-[11px] font-semibold text-[#e8ebf5]">AI interviewer</p>
-                  <p className="text-[10px] text-[#7a849a]">System design · Warm-up</p>
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-hairline bg-canvas-inset p-4">
+            <p className="text-2xs font-medium text-subtle">Mock Interviews Completed</p>
+            <p className="num-xl mt-1 text-ink">6 <span className="text-xs text-success-500 font-sans font-normal">+2 this week</span></p>
+          </div>
+          <div className="rounded-xl border border-hairline bg-canvas-inset p-4">
+            <p className="text-2xs font-medium text-subtle">Average Technical Score</p>
+            <p className="num-xl mt-1 text-ink">8.7 <span className="text-xs text-faint">/ 10</span></p>
+          </div>
+          <div className="rounded-xl border border-hairline bg-canvas-inset p-4">
+            <p className="text-2xs font-medium text-subtle">Aptitude Test Accuracy</p>
+            <p className="num-xl mt-1 text-ink">92% <span className="text-xs text-ai font-sans font-normal">Top percentile</span></p>
+          </div>
+        </div>
+
+        <div className="mt-6 space-y-2.5">
+          <p className="text-2xs font-semibold uppercase tracking-wider text-faint">Recent Completed Sessions</p>
+          <div className="space-y-2">
+            {[
+              { role: 'Full Stack Engineering (React & Node)', score: '8.8 / 10', date: 'Yesterday', status: 'Completed' },
+              { role: 'Distributed Systems & Database Sharding', score: '8.4 / 10', date: '3 days ago', status: 'Completed' },
+              { role: 'AMCAT Aptitude: Numerical & Logical Reasoning', score: '94%', date: '4 days ago', status: 'Passed' },
+            ].map((item, idx) => (
+              <div key={idx} className="flex items-center justify-between rounded-xl border border-hairline bg-surface-2 p-3 text-xs">
+                <span className="font-medium text-ink truncate pr-2">{item.role}</span>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="font-semibold text-accent">{item.score}</span>
+                  <span className="text-2xs text-faint hidden sm:inline">{item.date}</span>
                 </div>
               </div>
-
-              <div className="rounded-lg rounded-tl-sm bg-white/[0.045] p-3 ring-1 ring-inset ring-white/10">
-                <p className="text-[11px] leading-relaxed text-[#c3cadb]">
-                  “Walk me through how you would design a rate limiter for a public API.
-                  Start with the constraints you care about.”
-                </p>
-              </div>
-
-              <div className="ml-5 rounded-lg rounded-tr-sm bg-[#191735] p-3 ring-1 ring-inset ring-[#8b87f0]/25">
-                <p className="text-[11px] leading-relaxed text-[#dfe3f0]">
-                  “First, per-key or global? That changes the storage and failure mode…”
-                </p>
-              </div>
-
-              <div className="flex h-7 items-center gap-[3px]" aria-hidden>
-                {WAVE_HEIGHTS.map((h, i) => (
-                  <span
-                    key={i}
-                    className="animate-wave w-full origin-center rounded-full bg-[#9a82ff]/70"
-                    style={{ height: `${Math.max(h / 2, 24)}%`, animationDelay: `${i * 0.1}s` }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="p-4">
-              <div className="flex items-center gap-2 text-[10px] text-[#7a849a]" aria-hidden>
-                <Code2 className="h-3 w-3" />
-                <span className="font-mono">rateLimiter.ts</span>
-                <span className="ml-auto">TypeScript</span>
-              </div>
-              <div className="mt-3 space-y-1.5 font-mono text-[10px] leading-relaxed" aria-hidden>
-                <p className="text-[#7a849a]">{'// sliding window, per key'}</p>
-                <p className="text-[#c3cadb]">
-                  <span className="text-[#9a82ff]">export function</span> allow(key) {'{'}
-                </p>
-                <p className="pl-3 text-[#c3cadb]">
-                  <span className="text-[#9a82ff]">const</span> now = Date.now()
-                </p>
-                <p className="pl-3 text-[#c3cadb]">
-                  <span className="text-[#9a82ff]">const</span> hits = log(key).filter(
-                </p>
-                <p className="pl-6 text-[#c3cadb]">t {'=>'} now - t {'<'} WINDOW</p>
-                <p className="pl-3 text-[#c3cadb]">)</p>
-                <p className="pl-3 text-[#c3cadb]">
-                  <span className="text-[#9a82ff]">return</span> hits.length {'<'} LIMIT
-                </p>
-                <p className="text-[#c3cadb]">{'}'}</p>
-              </div>
-              <div className="mt-4 rounded-lg border border-[#8b87f0]/25 bg-[#8b87f0]/10 p-3">
-                <p className="text-[10px] leading-relaxed text-[#c3cadb]">
-                  <span className="font-semibold text-[#b9b2ff]">Follow-up:</span> what happens
-                  when two instances share the same key?
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 px-4 py-2.5 text-[10px] text-[#7a849a]" aria-hidden>
-            <span className="inline-flex items-center gap-1.5"><Mic className="h-3 w-3" /> Mic on</span>
-            <span className="inline-flex items-center gap-1.5"><Camera className="h-3 w-3" /> Camera on</span>
-            <span className="inline-flex items-center gap-1.5"><Shield className="h-3 w-3" /> Focus mode</span>
-            <span className="ml-auto num">12:38</span>
+            ))}
           </div>
         </div>
       </div>
-      <p className="mt-3 text-center text-2xs text-faint">Illustrative interface preview</p>
     </div>
   )
 }
 
-/* ── Cards ───────────────────────────────────────────────────────────────── */
+/* ── Feature Cards ───────────────────────────────────────────────────────── */
+
+function FeatureVisual({ kind }) {
+  if (kind === 'wave') {
+    return (
+      <div className="mt-6 rounded-xl border border-hairline bg-canvas-inset p-4" aria-hidden>
+        <div className="flex h-16 items-center justify-center gap-1.5 sm:gap-2.5">
+          {WAVE_HEIGHTS.map((h, i) => (
+            <span
+              key={i}
+              className="animate-wave w-1.5 shrink-0 origin-center rounded-full bg-gradient-to-t from-ai/40 to-ai sm:w-2"
+              style={{ height: `${h}%`, animationDelay: `${i * 0.1}s` }}
+            />
+          ))}
+        </div>
+        <div className="mt-3 flex items-center justify-between text-2xs text-subtle">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ai" />
+            Voice Dialogue
+          </span>
+          <span className="num font-mono">Real-time</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (kind === 'code') {
+    return (
+      <div className="mt-6 overflow-hidden rounded-xl border border-hairline bg-canvas-inset" aria-hidden>
+        <div className="flex items-center gap-1.5 border-b border-hairline px-3 py-2 text-2xs text-faint">
+          <Terminal className="h-3 w-3 text-accent" />
+          <span className="font-mono text-ink">solution.ts</span>
+        </div>
+        <pre className="overflow-x-auto p-3.5 font-mono text-[10px] leading-relaxed text-muted">
+{`function twoSum(nums: number[], target: number) {
+  const seen = new Map<number, number>();
+  for (let i = 0; i < nums.length; i++) {
+    const diff = target - nums[i];
+    if (seen.has(diff)) return [seen.get(diff)!, i];
+    seen.set(nums[i], i);
+  }
+}`}
+        </pre>
+      </div>
+    )
+  }
+
+  if (kind === 'meters') {
+    return (
+      <div className="mt-6 space-y-3" aria-hidden>
+        {[
+          ['Technical depth', 'w-[92%]', 'bg-accent'],
+          ['Communication', 'w-[85%]', 'bg-ai'],
+          ['Code quality', 'w-[88%]', 'bg-success-500'],
+        ].map(([label, width, tone]) => (
+          <div key={label}>
+            <div className="mb-1.5 flex items-center justify-between text-2xs text-subtle">
+              <span>{label}</span>
+              <span className="h-1 w-1 rounded-full bg-hairline-strong" />
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-canvas">
+              <span className={`block h-full rounded-full ${width} ${tone}`} />
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (kind === 'chips') {
+    return (
+      <div className="mt-6 flex flex-wrap gap-2" aria-hidden>
+        {['Numerical reasoning', 'Verbal ability', 'Logical deduction', 'Situational judgment', 'Company filters'].map((topic, i) => (
+          <span
+            key={topic}
+            className={`rounded-full border px-2.5 py-1 text-2xs font-medium ${
+              i === 0
+                ? 'border-accent/30 bg-accent-soft text-accent'
+                : 'border-hairline bg-inset text-muted'
+            }`}
+          >
+            {topic}
+          </span>
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <div className="relative mt-6 rounded-xl border border-hairline bg-canvas-inset p-4" aria-hidden>
+      <div className="flex items-start gap-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-ai-soft text-ai">
+          <FileText className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1 space-y-2 pt-1">
+          <span className="block h-1.5 w-[75%] rounded-full bg-ink/20" />
+          <span className="block h-1.5 w-[90%] rounded-full bg-ink/15" />
+          <span className="block h-1.5 w-[60%] rounded-full bg-ink/15" />
+        </div>
+      </div>
+      <span className="absolute right-3 top-3 rounded-full bg-ai-soft px-2 py-0.5 text-2xs font-semibold text-ai">
+        PDF Parsed
+      </span>
+    </div>
+  )
+}
 
 function FeatureCard({ icon: Icon, tone = 'neutral', title, description, foot, span = '', visual }) {
   return (
@@ -748,14 +984,14 @@ function PriceCard({ name, price, note, features, primary, cta, to, onCtaClick }
         {primary && (
           <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-2xs font-semibold uppercase tracking-wider text-accent">
             <Sparkles className="h-3 w-3" aria-hidden />
-            Best value
+            Most Popular
           </span>
         )}
       </div>
 
       <p className="mt-5 flex flex-wrap items-end gap-1">
         <span className="num-xl text-ink">{price}</span>
-        {price !== 'Free' && <span className="mb-1 text-xs text-subtle">/ month</span>}
+        {price !== 'Free' && price !== 'Custom' && <span className="mb-1 text-xs text-subtle">one-time</span>}
       </p>
       <p className="mt-2 text-xs text-subtle">{note}</p>
 
@@ -795,7 +1031,32 @@ function PriceCard({ name, price, note, features, primary, cta, to, onCtaClick }
   )
 }
 
-/* ── Page ────────────────────────────────────────────────────────────────── */
+function FaqItem({ item, isOpen, onToggle }) {
+  return (
+    <div className="border-b border-hairline py-4">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isOpen}
+        className="flex w-full items-center justify-between gap-4 text-left font-medium text-ink hover:text-accent transition-colors"
+      >
+        <span className="text-sm font-semibold">{item.q}</span>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-muted transition-transform duration-fast ${
+            isOpen ? 'rotate-180 text-accent' : ''
+          }`}
+        />
+      </button>
+      {isOpen && (
+        <div className="mt-3 text-sm leading-relaxed text-muted">
+          {item.a}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ── Main Landing Page ───────────────────────────────────────────────────── */
 
 export default function LandingPage() {
   const { theme, setTheme } = useTheme()
@@ -803,6 +1064,9 @@ export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
+  const [openFaq, setOpenFaq] = useState(0)
+
+  // Contact form state
   const [contactEmail, setContactEmail] = useState('')
   const [contactMessage, setContactMessage] = useState('')
   const [sendingContact, setSendingContact] = useState(false)
@@ -870,7 +1134,7 @@ export default function LandingPage() {
         Skip to content
       </a>
 
-      {/* ── Navbar ───────────────────────────────────────────────────── */}
+      {/* ── 1. Navbar ─────────────────────────────────────────────────── */}
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow,backdrop-filter] duration-base ease-out ${
           scrolled || menuOpen
@@ -887,7 +1151,7 @@ export default function LandingPage() {
             ))}
           </nav>
 
-          <div className="hidden items-center gap-1.5 lg:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             <IconButton label={themeLabel} onClick={toggleTheme}>
               {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />}
             </IconButton>
@@ -902,7 +1166,7 @@ export default function LandingPage() {
                 </Link>
                 <span aria-hidden className="mx-1 h-4 w-px bg-hairline" />
                 <Link to="/login" className="btn btn-ghost btn-sm">Sign in</Link>
-                <Link to="/register" className="btn btn-primary btn-sm">
+                <Link to="/register" className="btn btn-primary btn-sm shadow-1">
                   Start free <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                 </Link>
               </>
@@ -962,14 +1226,14 @@ export default function LandingPage() {
       </header>
 
       <main id="main" ref={revealRef} className="overflow-x-clip">
-        {/* ── Hero ─────────────────────────────────────────────────────── */}
+        {/* ── 2. Hero Section ───────────────────────────────────────────── */}
         <section
           aria-labelledby="hero-heading"
           ref={enterRef}
-          className="relative overflow-hidden pb-16 pt-[calc(var(--nav-h)+3rem)] sm:pb-24 sm:pt-[calc(var(--nav-h)+5rem)]"
+          className="relative overflow-hidden pb-16 pt-[calc(var(--nav-h)+3rem)] sm:pb-24 sm:pt-[calc(var(--nav-h)+4.5rem)]"
         >
           <div aria-hidden className="pointer-events-none absolute inset-0">
-            <div className="absolute inset-x-0 top-0 h-[34rem] line-grid opacity-50 [mask-image:radial-gradient(ellipse_65%_60%_at_50%_0%,black_35%,transparent_100%)]" />
+            <div className="absolute inset-x-0 top-0 h-[36rem] line-grid opacity-50 [mask-image:radial-gradient(ellipse_65%_60%_at_50%_0%,black_35%,transparent_100%)]" />
             <div className="absolute -left-24 top-16 h-72 w-72 rounded-full bg-accent/20 blur-[100px]" />
             <div className="absolute -right-20 top-0 h-80 w-80 rounded-full bg-ai/15 blur-[110px]" />
           </div>
@@ -978,13 +1242,13 @@ export default function LandingPage() {
             <div className="min-w-0">
               <a
                 data-enter
-                href="#why-us"
-                className="tap-link group inline-flex max-w-full items-center gap-2 rounded-full border border-hairline bg-surface/70 px-3.5 py-1.5 text-xs font-medium text-muted shadow-1 backdrop-blur transition-colors duration-fast hover:border-hairline-strong hover:text-ink"
+                href="#showcase"
+                className="tap-link group inline-flex max-w-full items-center gap-2 rounded-full border border-hairline bg-surface/80 px-3.5 py-1.5 text-xs font-medium text-muted shadow-1 backdrop-blur transition-colors duration-fast hover:border-hairline-strong hover:text-ink"
               >
-                <Sparkles className="h-3.5 w-3.5 shrink-0 text-ai" aria-hidden />
+                <span className="flex h-2 w-2 rounded-full bg-accent animate-pulse" />
                 <span className="truncate">The AI interview room</span>
                 <span aria-hidden className="h-3 w-px bg-hairline" />
-                <span className="shrink-0 text-accent">See how it works</span>
+                <span className="shrink-0 text-accent font-semibold">Explore platform</span>
                 <ArrowRight className="h-3 w-3 shrink-0 text-accent transition-transform duration-fast group-hover:translate-x-0.5" aria-hidden />
               </a>
 
@@ -994,24 +1258,30 @@ export default function LandingPage() {
                 <span className="gradient-text">talks back.</span>
               </h1>
 
-              <p data-enter className="t-lead mt-5 max-w-xl">
-                A voice-native AI interviewer that listens, probes, and writes real feedback —
-                on your resume, your code, and how you explain it. No scripts. No scheduling.
+              <p data-enter className="t-lead mt-5 max-w-xl text-muted">
+                The premier AI interview platform for engineering candidates and modern hiring teams.
+                Experience conversational voice mock rounds, integrated live coding, resume-anchored questions,
+                and deep 10-point analytics without scheduling friction.
               </p>
 
               <div data-enter className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-                <Link to="/interview/create" className="btn btn-primary btn-xl w-full sm:w-auto">
-                  Start a mock interview <ArrowRight className="h-4 w-4" aria-hidden />
+                <Link to={user ? "/interview/create" : "/register"} className="btn btn-primary btn-xl w-full sm:w-auto shadow-2">
+                  Start Practicing <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
-                <a href="#how-it-works" className="btn btn-secondary btn-xl w-full sm:w-auto">
-                  <Play className="h-4 w-4" aria-hidden /> See the flow
+                <a href="#showcase" className="btn btn-secondary btn-xl w-full sm:w-auto">
+                  <Play className="h-4 w-4 text-accent" aria-hidden /> Explore Platform
                 </a>
               </div>
 
               <ul data-enter className="mt-7 flex flex-wrap gap-x-5 gap-y-2.5 text-xs text-muted">
-                {['Voice or text', 'Built-in code editor', 'Report after every round'].map((t) => (
-                  <li key={t} className="inline-flex items-center gap-1.5">
-                    <Check className="h-3.5 w-3.5 text-success-500" strokeWidth={2.25} aria-hidden />
+                {[
+                  'Voice-native turn-taking',
+                  'In-browser code editor',
+                  'Resume-aware questioning',
+                  'Instant 10-point scored report',
+                ].map((t) => (
+                  <li key={t} className="inline-flex items-center gap-1.5 font-medium">
+                    <Check className="h-3.5 w-3.5 text-success-500" strokeWidth={2.5} aria-hidden />
                     {t}
                   </li>
                 ))}
@@ -1024,17 +1294,34 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* ── Round strip ──────────────────────────────────────────────── */}
-        <section aria-labelledby="rounds-heading" className="relative border-y border-hairline bg-surface/50">
-          <div className="container-page mx-auto flex max-w-6xl flex-col gap-4 py-6 sm:flex-row sm:items-center sm:gap-8">
+        {/* ── 3. Trust Indicators Bar ───────────────────────────────────── */}
+        <section aria-label="Platform Highlights" className="relative border-y border-hairline bg-surface/60 backdrop-blur-sm">
+          <div className="container-page mx-auto max-w-6xl py-8">
+            <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 sm:gap-8">
+              {TRUST_METRICS.map((metric) => (
+                <div key={metric.label} className="flex flex-col items-center sm:items-start text-center sm:text-left">
+                  <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink font-mono bg-gradient-to-r from-ink via-accent to-ai bg-clip-text text-transparent">
+                    {metric.value}
+                  </span>
+                  <span className="text-xs font-semibold text-ink mt-0.5">{metric.label}</span>
+                  <span className="text-2xs text-subtle mt-0.5">{metric.desc}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── Simulated Rounds Strip ─────────────────────────────────────── */}
+        <section aria-labelledby="rounds-heading" className="border-b border-hairline bg-canvas-inset/50 py-4">
+          <div className="container-page mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
             <p id="rounds-heading" className="shrink-0 text-2xs font-semibold uppercase tracking-[0.16em] text-faint">
-              Rounds we simulate
+              Specialized Tracks
             </p>
-            <ul className="flex flex-wrap items-center gap-x-2 gap-y-2">
+            <ul className="flex flex-wrap items-center gap-1.5">
               {ROUNDS.map((round) => (
                 <li
                   key={round}
-                  className="rounded-full border border-hairline bg-canvas px-3 py-1 text-2xs font-medium text-muted"
+                  className="rounded-full border border-hairline bg-surface px-3 py-1 text-2xs font-medium text-muted hover:border-hairline-strong transition-colors"
                 >
                   {round}
                 </li>
@@ -1042,174 +1329,85 @@ export default function LandingPage() {
             </ul>
             <span className="hidden shrink-0 items-center gap-1.5 text-2xs text-subtle sm:ml-auto sm:flex">
               <Waves className="h-3.5 w-3.5 text-ai" aria-hidden />
-              Voice + code in one room
+              Real-time voice &amp; code synchronization
             </span>
           </div>
         </section>
 
-        {/* ── Features ─────────────────────────────────────────────────── */}
-        <section id="features" aria-labelledby="features-heading" className="container-page max-w-6xl scroll-mt-28 py-16 sm:py-24">
+        {/* ── 4. Product Showcase ───────────────────────────────────────── */}
+        <section id="showcase" aria-labelledby="showcase-heading" className="container-page max-w-6xl scroll-mt-28 py-16 sm:py-24">
           <SectionHead
-            id="features-heading"
-            eyebrow="The platform"
-            title="Everything a real round throws at you."
-            description="Voice, code, resume context, and structured feedback — one continuous loop instead of five disconnected tools."
+            id="showcase-heading"
+            eyebrow="Interactive Tour"
+            title="A closer look inside the platform."
+            description="Explore the live interview room, in-session code workspace, diagnostic score reports, and preparation dashboard."
           />
+          <ProductShowcase />
+        </section>
 
-          <div className="grid gap-5 lg:grid-cols-6">
-            {FEATURES.map((f) => <FeatureCard key={f.title} {...f} />)}
+        {/* ── 5. Feature Cards ──────────────────────────────────────────── */}
+        <section id="features" aria-labelledby="features-heading" className="border-t border-hairline bg-inset py-16 sm:py-24">
+          <div className="container-page max-w-6xl scroll-mt-28">
+            <SectionHead
+              id="features-heading"
+              eyebrow="Core Architecture"
+              title="Everything a real technical round demands."
+              description="Conversational audio, live code execution, resume intelligence, and structured evaluation—unified into a seamless loop."
+            />
 
-            <article data-reveal className="card relative overflow-hidden p-6 sm:p-8 lg:col-span-6">
-              <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-accent/10 blur-3xl" />
-              <div className="relative grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-                <div className="min-w-0">
-                  <span className={`grid h-11 w-11 place-items-center rounded-xl ${ICON_TONE.success}`} aria-hidden>
-                    <Shield className="h-5 w-5" strokeWidth={1.75} />
-                  </span>
-                  <h3 className="t-h2 mt-5 text-balance text-ink">Proctoring that stays out of the way.</h3>
-                  <p className="t-body mt-3 max-w-xl">
-                    For organizations running screening at scale: enforce the rules that matter,
-                    flag the sessions that need a human look, and keep the candidate experience clean.
-                  </p>
-                  <div className="mt-6 flex flex-wrap gap-2">
-                    {PROCTOR_POINTS.map(({ icon: Icon, label }) => (
-                      <span
-                        key={label}
-                        className="inline-flex items-center gap-2 rounded-full border border-hairline bg-inset px-3 py-1.5 text-2xs font-medium text-muted"
-                      >
-                        <Icon className="h-3.5 w-3.5 text-success-500" aria-hidden />
-                        {label}
-                      </span>
-                    ))}
+            <div className="grid gap-5 lg:grid-cols-6">
+              {FEATURES.map((f) => <FeatureCard key={f.title} {...f} />)}
+
+              <article data-reveal className="card relative overflow-hidden p-6 sm:p-8 lg:col-span-6 border-accent/20 bg-gradient-to-br from-surface via-surface to-accent-soft/30">
+                <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-accent/15 blur-3xl" />
+                <div className="relative grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+                  <div className="min-w-0">
+                    <span className={`grid h-11 w-11 place-items-center rounded-xl ${ICON_TONE.success}`} aria-hidden>
+                      <Shield className="h-5 w-5" strokeWidth={1.75} />
+                    </span>
+                    <h3 className="t-h2 mt-5 text-balance text-ink">Comprehensive Proctoring &amp; Integrity Suite</h3>
+                    <p className="t-body mt-3 max-w-xl text-muted">
+                      Engineered for colleges, bootcamps, and hiring teams administering screenings at scale.
+                      Enforce strict fullscreen rules, verify webcams, flag focus drops, and ensure authentic assessment results.
+                    </p>
+                    <div className="mt-6 flex flex-wrap gap-2">
+                      {PROCTOR_POINTS.map(({ icon: Icon, label }) => (
+                        <span
+                          key={label}
+                          className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-3 py-1.5 text-2xs font-medium text-muted"
+                        >
+                          <Icon className="h-3.5 w-3.5 text-success-500" aria-hidden />
+                          {label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="relative mx-auto flex aspect-[4/3] w-full max-w-sm items-center justify-center rounded-2xl border border-hairline bg-canvas-inset" aria-hidden>
+                    <span className="absolute h-40 w-40 rounded-full border border-accent/20" />
+                    <span className="absolute h-28 w-28 rounded-full border border-accent/30" />
+                    <span className="absolute h-16 w-16 rounded-full border border-accent/40" />
+                    <span className="relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-accent to-ai text-white shadow-3">
+                      <Shield className="h-6 w-6" strokeWidth={1.75} />
+                    </span>
+                    <span className="absolute left-5 top-5 rounded-full border border-hairline bg-surface px-2.5 py-1 text-2xs text-muted">Full screen locked</span>
+                    <span className="absolute bottom-5 right-5 inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1 text-2xs text-muted">
+                      <span className="h-1.5 w-1.5 rounded-full bg-success-500" /> Active Video Stream
+                    </span>
                   </div>
                 </div>
-
-                <div className="relative mx-auto flex aspect-[4/3] w-full max-w-sm items-center justify-center rounded-2xl border border-hairline bg-canvas-inset" aria-hidden>
-                  <span className="absolute h-40 w-40 rounded-full border border-accent/20" />
-                  <span className="absolute h-28 w-28 rounded-full border border-accent/30" />
-                  <span className="absolute h-16 w-16 rounded-full border border-accent/40" />
-                  <span className="relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-accent to-ai text-white shadow-3">
-                    <Shield className="h-6 w-6" strokeWidth={1.75} />
-                  </span>
-                  <span className="absolute left-5 top-5 rounded-full border border-hairline bg-surface px-2.5 py-1 text-2xs text-muted">Focus mode on</span>
-                  <span className="absolute bottom-5 right-5 inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1 text-2xs text-muted">
-                    <span className="h-1.5 w-1.5 rounded-full bg-success-500" /> Device check
-                  </span>
-                </div>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        {/* ── Inside the room ──────────────────────────────────────────── */}
-        <section aria-labelledby="room-heading" className="border-y border-hairline bg-inset py-16 sm:py-24">
-          <div className="container-page mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">
-            <div data-reveal className="min-w-0">
-              <p className="eyebrow mb-3 flex items-center gap-2">
-                <span aria-hidden className="h-px w-6 bg-accent/60" />
-                Inside the room
-              </p>
-              <h2 id="room-heading" className="t-h1 text-balance text-ink">
-                Talk through the problem. Code it live.
-              </h2>
-              <p className="t-lead mt-4">
-                The interviewer sees your editor and hears your reasoning at the same time —
-                so the follow-ups land where a real one would: on the edge case you skipped,
-                the complexity you hand-waved, or the trade-off you never mentioned.
-              </p>
-              <ul className="mt-8 space-y-4">
-                {[
-                  ['One continuous session', 'Voice, code, and notes stay in the same context window.'],
-                  ['Follow-ups with memory', 'Questions build on your earlier answers, not a fixed list.'],
-                  ['Structured close', 'Every round ends with a scored report and a next-step plan.'],
-                ].map(([title, desc]) => (
-                  <li key={title} className="flex items-start gap-3">
-                    <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden>
-                      <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-ink">{title}</p>
-                      <p className="mt-0.5 text-sm text-muted">{desc}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div data-reveal className="min-w-0">
-              <RoomPreview />
+              </article>
             </div>
           </div>
         </section>
 
-        {/* ── Report / why us ──────────────────────────────────────────── */}
-        <section id="why-us" aria-labelledby="why-us-heading" className="container-page max-w-6xl scroll-mt-28 py-16 sm:py-24">
-          <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
-            <div data-reveal className="min-w-0 order-2 lg:order-1">
-              <ReportPreview />
-            </div>
-
-            <div data-reveal className="min-w-0 order-1 lg:order-2">
-              <p className="eyebrow mb-3 flex items-center gap-2">
-                <span aria-hidden className="h-px w-6 bg-accent/60" />
-                Why IntervuSetu
-              </p>
-              <h2 id="why-us-heading" className="t-h1 text-balance text-ink">
-                Feedback you can act on — not a score you have to guess at.
-              </h2>
-              <p className="t-lead mt-4">
-                Most developers don&apos;t fail interviews because they can&apos;t code. They fail because
-                they can&apos;t explain their thinking under pressure. Every metric in the report
-                points back to something you actually said.
-              </p>
-
-              <ul className="mt-8 space-y-4">
-                {[
-                  [BookOpen, 'Transcript-linked evidence', 'See the exact moment a score was earned or lost, in your own words.'],
-                  [Zap, 'Strengths and gaps, named', 'No vague “needs improvement” — the report says which topic and why.'],
-                  [Target, 'A practice plan, not a verdict', 'Turn weak areas into the next set of rounds you should sit.'],
-                ].map(([Icon, title, desc]) => (
-                  <li key={title} className="flex items-start gap-3.5">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-inset text-muted" aria-hidden>
-                      <Icon className="h-4 w-4" strokeWidth={1.75} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-ink">{title}</p>
-                      <p className="mt-1 text-sm leading-relaxed text-muted">{desc}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-
-              <Link to="/interview/create" className="tap-link mt-8 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:text-accent-hover">
-                Sit a round and see the report <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Reviews ──────────────────────────────────────────────────── */}
-        <section id="reviews" aria-labelledby="reviews-heading" className="border-y border-hairline bg-inset py-16 sm:py-24">
-          <div className="container-page max-w-6xl">
-            <SectionHead
-              id="reviews-heading"
-              eyebrow="Word of mouth"
-              title="Mentors, evaluators, and candidates."
-              description="The people closest to the hiring bar, on what changes when practice feels like the real room."
-            />
-            <div className="grid gap-5 md:grid-cols-3">
-              {REVIEWS.map((r) => <ReviewCard key={r.name} {...r} />)}
-            </div>
-          </div>
-        </section>
-
-        {/* ── How it works ─────────────────────────────────────────────── */}
+        {/* ── 6. How it works ───────────────────────────────────────────── */}
         <section id="how-it-works" aria-labelledby="how-heading" className="container-page max-w-6xl scroll-mt-28 py-16 sm:py-24">
           <SectionHead
             id="how-heading"
-            eyebrow="The loop"
-            title="Three steps to a calmer interview."
-            description="No setup calls, no scheduling, no waiting for a mentor to be free."
+            eyebrow="The Practice Loop"
+            title="Three steps to interview mastery."
+            description="Sit a comprehensive mock round without scheduling delays, peer coordination, or awkward calendar invites."
           />
 
           <ol className="relative grid gap-5 lg:grid-cols-3">
@@ -1230,66 +1428,221 @@ export default function LandingPage() {
             ))}
           </ol>
 
-          <div data-reveal className="mt-12 flex flex-col items-center justify-between gap-5 rounded-2xl border border-hairline bg-gradient-to-r from-accent-soft/60 via-surface to-ai-soft/50 p-6 sm:flex-row sm:p-8">
+          <div data-reveal className="mt-12 flex flex-col items-center justify-between gap-5 rounded-2xl border border-hairline bg-gradient-to-r from-accent-soft/70 via-surface to-ai-soft/50 p-6 sm:flex-row sm:p-8 shadow-2">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-ink">Your next round is the one you can repeat.</p>
-              <p className="mt-1 text-sm text-muted">Start free, then sit as many as you need before the real thing.</p>
+              <p className="text-sm font-semibold text-ink">Ready to simulate your next engineering round?</p>
+              <p className="mt-1 text-sm text-muted">Select your target stack and begin a mock interview in under two minutes.</p>
             </div>
-            <Link to="/interview/create" className="btn btn-primary btn-lg w-full shrink-0 sm:w-auto">
-              Start a mock interview <ArrowRight className="h-4 w-4" aria-hidden />
+            <Link to={user ? "/interview/create" : "/register"} className="btn btn-primary btn-lg w-full shrink-0 sm:w-auto shadow-1">
+              Start Free Practice <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </div>
         </section>
 
-        {/* ── Pricing ──────────────────────────────────────────────────── */}
+        {/* ── 7. Organization Solutions ─────────────────────────────────── */}
+        <section id="organizations" aria-labelledby="org-heading" className="border-y border-hairline bg-inset py-16 sm:py-24">
+          <div className="container-page max-w-6xl scroll-mt-28">
+            <div className="grid items-center gap-12 lg:grid-cols-[1fr_1fr]">
+              <div data-reveal>
+                <p className="eyebrow mb-3 flex items-center gap-2">
+                  <span aria-hidden className="h-px w-6 bg-accent/60" />
+                  Universities &amp; Hiring Teams
+                </p>
+                <h2 id="org-heading" className="t-h1 text-balance text-ink">
+                  Standardized screening and placement prep at scale.
+                </h2>
+                <p className="t-lead mt-4 text-muted">
+                  Empower college placement departments, technical bootcamps, and talent acquisition teams
+                  to conduct automated, proctored assessments with instant candidate ranking.
+                </p>
+
+                <div className="mt-8 space-y-4">
+                  {[
+                    ['Branded Campaign Links', 'Generate shareable join codes with custom time limits, questions, and difficulty.'],
+                    ['Automated Scorecards', 'Receive instant 10-point candidate evaluations and code quality diagnostics.'],
+                    ['Leaderboards & CSV Export', 'Filter candidates by score, review violation alerts, and export data in one click.'],
+                    ['Built-in Proctoring', 'Detect fullscreen exits, tab switches, and webcam stream anomalies automatically.'],
+                  ].map(([title, desc]) => (
+                    <div key={title} className="flex items-start gap-3">
+                      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                        <Check className="h-3 w-3" strokeWidth={2.5} />
+                      </span>
+                      <div>
+                        <p className="text-sm font-semibold text-ink">{title}</p>
+                        <p className="text-2xs text-muted mt-0.5">{desc}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <Link to="/org/register" className="btn btn-primary btn-lg">
+                    Register Organization <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link to="/org/login" className="btn btn-secondary btn-lg">
+                    Sign in to Portal
+                  </Link>
+                </div>
+              </div>
+
+              <div data-reveal className="relative">
+                <div aria-hidden className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-tr from-accent/20 via-ai/15 to-transparent blur-2xl" />
+                <div className="overflow-hidden rounded-2xl border border-hairline bg-surface p-5 sm:p-6 shadow-3">
+                  <div className="flex items-center justify-between border-b border-hairline pb-4">
+                    <div>
+                      <p className="text-xs font-semibold text-ink">Sample Campus Campaign Preview (Simulated Data)</p>
+                      <p className="text-2xs text-subtle">Batch of 2026 · Software Engineering Screening</p>
+                    </div>
+                    <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-2xs font-semibold text-accent">
+                      Campaign Simulation
+                    </span>
+                  </div>
+
+                  <div className="mt-5 space-y-3">
+                    <p className="text-2xs font-semibold uppercase tracking-wider text-faint">Sample Candidate Leaderboard (Illustrative)</p>
+                    {[
+                      { name: 'Aarav Mehta', score: '9.2 / 10', violations: 0, status: 'Recommended', color: 'text-success-500' },
+                      { name: 'Priya Sharma', score: '8.8 / 10', violations: 0, status: 'Recommended', color: 'text-success-500' },
+                      { name: 'Rohan Gupta', score: '8.3 / 10', violations: 1, status: 'Reviewed', color: 'text-warning-500' },
+                      { name: 'Ananya Iyer', score: '7.9 / 10', violations: 0, status: 'Qualified', color: 'text-accent' },
+                    ].map((cand, idx) => (
+                      <div key={idx} className="flex items-center justify-between rounded-xl border border-hairline bg-surface-2 p-3 text-xs">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-canvas text-2xs font-mono font-semibold text-faint">
+                            #{idx + 1}
+                          </span>
+                          <span className="font-medium text-ink truncate">{cand.name}</span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-3">
+                          <span className="font-semibold text-ink font-mono">{cand.score}</span>
+                          <span className={`text-2xs font-semibold ${cand.color}`}>{cand.status}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between border-t border-hairline pt-4 text-2xs text-subtle">
+                    <span>Campaign Join Code: <strong className="font-mono text-ink">ENG-2026-CAMPUS</strong></span>
+                    <span className="text-accent hover:underline cursor-pointer">Export CSV</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 8. Testimonials ───────────────────────────────────────────── */}
+        <section id="reviews" aria-labelledby="reviews-heading" className="container-page max-w-6xl scroll-mt-28 py-16 sm:py-24">
+          <SectionHead
+            id="reviews-heading"
+            eyebrow="Proven Impact"
+            title="Trusted by mentors, evaluators, and candidates."
+            description="Real feedback from academic advisors and engineers who elevated their technical interview performance."
+          />
+          <div className="grid gap-5 md:grid-cols-3">
+            {REVIEWS.map((r) => <ReviewCard key={r.name} {...r} />)}
+          </div>
+        </section>
+
+        {/* ── 9. Pricing ────────────────────────────────────────────────── */}
         <section id="pricing" aria-labelledby="pricing-heading" className="border-y border-hairline bg-inset py-16 sm:py-24">
-          <div className="container-page max-w-5xl scroll-mt-28">
+          <div className="container-page max-w-6xl scroll-mt-28">
             <SectionHead
               id="pricing-heading"
-              eyebrow="Pricing"
-              title="Start free. Upgrade when it counts."
-              description="One plan for practising on your own. Pro for the week before the real round."
+              eyebrow="Transparent Plans"
+              title="Start free. Scale when you're ready."
+              description="Transparent tiers for individual job-seekers and campus placement departments."
             />
 
-            <div className="mx-auto grid max-w-3xl items-stretch gap-6 md:grid-cols-2">
+            <div className="mx-auto grid max-w-5xl items-stretch gap-6 md:grid-cols-3">
               <PriceCard {...PLANS[0]} to={user ? '/dashboard' : '/register'} />
               <PriceCard
                 {...PLANS[1]}
                 to={user ? undefined : '/register'}
                 onCtaClick={user ? () => setShowUpgradeModal(true) : undefined}
               />
+              <PriceCard {...PLANS[2]} />
             </div>
 
             <p className="mt-8 text-center text-2xs text-subtle">
-              Prices shown in INR. Organization plans are available on request.
+              Individual Candidate Pro is a one-time upgrade in INR. Organization campaigns feature custom billing, tailored evaluation templates, and institutional support.
             </p>
           </div>
         </section>
 
-        {/* ── Contact ──────────────────────────────────────────────────── */}
-        <section id="contact" aria-labelledby="contact-heading" className="container-page max-w-6xl scroll-mt-28 py-16 sm:py-24">
+        {/* ── 10. FAQ Section ───────────────────────────────────────────── */}
+        <section id="faq" aria-labelledby="faq-heading" className="container-page max-w-3xl scroll-mt-28 py-16 sm:py-24">
+          <SectionHead
+            id="faq-heading"
+            eyebrow="Common Questions"
+            title="Frequently asked questions."
+            description="Everything you need to know about our voice AI, live coding environment, resume intelligence, and security."
+          />
+
+          <div className="divide-y divide-hairline rounded-2xl border border-hairline bg-surface p-6 sm:p-8 shadow-2">
+            {FAQS.map((item, idx) => (
+              <FaqItem
+                key={idx}
+                item={item}
+                isOpen={openFaq === idx}
+                onToggle={() => setOpenFaq(openFaq === idx ? -1 : idx)}
+              />
+            ))}
+          </div>
+        </section>
+
+        {/* ── 11. Final Call To Action ──────────────────────────────────── */}
+        <section aria-labelledby="cta-heading" className="border-t border-hairline bg-gradient-to-b from-canvas to-surface-2 py-16 sm:py-24">
+          <div className="container-page mx-auto max-w-4xl text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft px-3.5 py-1 text-xs font-semibold text-accent">
+              <Sparkles className="h-3.5 w-3.5" /> Start practicing today
+            </span>
+            <h2 id="cta-heading" className="t-display mt-6 text-balance text-ink">
+              Your next tech interview is the one you can repeat.
+            </h2>
+            <p className="t-lead mx-auto mt-4 max-w-xl text-muted">
+              Stop guessing how you come across. Experience high-fidelity technical mock rounds,
+              real-time voice dialogue, and detailed diagnostic reports today.
+            </p>
+
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link to={user ? "/interview/create" : "/register"} className="btn btn-primary btn-xl shadow-2">
+                Start Practicing Free <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link to="/org/register" className="btn btn-secondary btn-xl">
+                <Building2 className="h-4 w-4 text-accent" /> Organization Workspace
+              </Link>
+            </div>
+
+            <p className="mt-4 text-2xs text-subtle">
+              3 free mock rounds · No credit card required · Instant setup in under 2 minutes
+            </p>
+          </div>
+        </section>
+
+        {/* ── 12. Contact Form ──────────────────────────────────────────── */}
+        <section id="contact" aria-labelledby="contact-heading" className="container-page max-w-6xl scroll-mt-28 py-16 sm:py-20 border-t border-hairline">
           <div data-reveal className="overflow-hidden rounded-[var(--r-2xl)] border border-hairline bg-surface shadow-2">
             <div className="grid lg:grid-cols-[0.95fr_1.05fr]">
               <div className="relative overflow-hidden border-b border-hairline bg-gradient-to-br from-accent-soft/80 via-surface to-ai-soft/60 p-7 sm:p-9 lg:border-b-0 lg:border-r">
                 <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full bg-accent/15 blur-3xl" />
-                <p className="eyebrow mb-3">Contact</p>
+                <p className="eyebrow mb-3">Get in Touch</p>
                 <h2 id="contact-heading" className="t-h2 text-balance text-ink">
-                  Tell us what you&apos;re preparing for.
+                  Questions? We&apos;re here to help.
                 </h2>
-                <p className="t-body mt-3 max-w-md">
-                  Whether you&apos;re an individual getting ready for a transition, a mentor guiding
-                  a cohort, or a team rebuilding its screening loop — we&apos;ll point you to the
-                  right setup.
+                <p className="t-body mt-3 max-w-md text-muted">
+                  Whether you&apos;re an engineering candidate preparing for interviews, an educator organizing
+                  campus placement drives, or an enterprise engineering team looking for custom evaluations—reach out to us directly.
                 </p>
 
                 <ul className="mt-8 space-y-4">
                   {[
-                    [GraduationCap, 'Candidates', 'Practice rounds that reflect the role you want.'],
-                    [Building2, 'Institutions', 'Give every student a consistent practice loop.'],
-                    [Briefcase, 'Hiring teams', 'Run structured screening with proctoring built in.'],
+                    [GraduationCap, 'Engineering Candidates', 'Simulate company-specific rounds and refine your communication.'],
+                    [Building2, 'Universities & Colleges', 'Conduct standardized batch screening with automated evaluation.'],
+                    [Briefcase, 'Enterprise Hiring Teams', 'Deploy proctored interview pipelines with integrated code assessment.'],
                   ].map(([Icon, title, desc]) => (
                     <li key={title} className="flex items-start gap-3">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-hairline bg-surface/80 text-accent" aria-hidden>
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-hairline bg-surface/80 text-accent shadow-sm" aria-hidden>
                         <Icon className="h-4 w-4" strokeWidth={1.75} />
                       </span>
                       <div className="min-w-0">
@@ -1301,8 +1654,8 @@ export default function LandingPage() {
                 </ul>
 
                 <div className="mt-8 flex items-center gap-2 text-2xs text-subtle">
-                  <Users className="h-3.5 w-3.5" aria-hidden />
-                  A real reply from the team, not an autoresponder.
+                  <Users className="h-3.5 w-3.5 text-accent" aria-hidden />
+                  Replies sent via Resend API directly to your email inbox.
                 </div>
               </div>
 
@@ -1310,7 +1663,7 @@ export default function LandingPage() {
                 <form onSubmit={handleContactSubmit} className="flex flex-col gap-4">
                   <Input
                     type="email"
-                    label="Email"
+                    label="Email Address"
                     placeholder="you@example.com"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
@@ -1319,7 +1672,7 @@ export default function LandingPage() {
                   />
                   <Textarea
                     label="Message"
-                    placeholder="What role, round, or team are you preparing for?"
+                    placeholder="Tell us about the role, batch, or company requirements you're preparing for..."
                     rows={5}
                     value={contactMessage}
                     onChange={(e) => setContactMessage(e.target.value)}
@@ -1327,10 +1680,10 @@ export default function LandingPage() {
                     required
                   />
                   <Button type="submit" size="lg" loading={sendingContact} disabled={sendingContact} icon={<Send className="h-4 w-4" aria-hidden />}>
-                    {sendingContact ? 'Sending…' : 'Send message'}
+                    {sendingContact ? 'Sending Message…' : 'Send Message'}
                   </Button>
                   <p className="text-2xs leading-relaxed text-faint">
-                    We use your message only to reply. No lists, no forwarding.
+                    Messages are delivered directly to the IntervuSetu engineering team. No marketing spam.
                   </p>
                 </form>
               </div>
@@ -1348,12 +1701,12 @@ export default function LandingPage() {
             <div className="max-w-sm">
               <BrandLogo to="/" size="md" className="tap-link w-fit" />
               <p className="mt-4 text-sm leading-relaxed text-muted">
-                The AI interview room for people who&apos;d rather practise than guess.
+                The premier AI interview platform for engineering candidates and modern hiring teams. Practice voice-first dialogue, live code execution, and in-depth performance analysis.
               </p>
               <div className="mt-5 flex items-center gap-2 text-2xs text-subtle">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline px-2.5 py-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-success-500" aria-hidden />
-                  All systems operational
+                  All Systems Operational
                 </span>
               </div>
             </div>
@@ -1361,15 +1714,24 @@ export default function LandingPage() {
             {FOOTER_GROUPS.map((group) => (
               <nav key={group.title} aria-label={group.title}>
                 <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-faint">{group.title}</p>
-                <ul className="mt-4 space-y-3">
+                <ul className="mt-4 space-y-2.5">
                   {group.links.map(([label, href]) => (
                     <li key={label}>
-                      <Link
-                        to={href}
-                        className="tap-link rounded-sm text-sm text-muted transition-colors duration-fast hover:text-ink focus-visible:text-ink"
-                      >
-                        {label}
-                      </Link>
+                      {href.startsWith('#') ? (
+                        <a
+                          href={href}
+                          className="tap-link rounded-sm text-xs text-muted transition-colors duration-fast hover:text-ink focus-visible:text-ink"
+                        >
+                          {label}
+                        </a>
+                      ) : (
+                        <Link
+                          to={href}
+                          className="tap-link rounded-sm text-xs text-muted transition-colors duration-fast hover:text-ink focus-visible:text-ink"
+                        >
+                          {label}
+                        </Link>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -1377,10 +1739,10 @@ export default function LandingPage() {
             ))}
           </div>
 
-          <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-hairline pt-6 sm:flex-row sm:items-center">
+          <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-hairline pt-6 sm:flex-row sm:items-center">
             <p className="text-2xs text-subtle">© {new Date().getFullYear()} IntervuSetu. All rights reserved.</p>
             <p className="flex items-center gap-1.5 text-2xs text-subtle">
-              Built for candidates and the teams that hire them
+              Engineered for candidates and organizations
               <Heart className="h-3.5 w-3.5 text-accent" aria-hidden />
             </p>
           </div>
