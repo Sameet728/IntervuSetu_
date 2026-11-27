@@ -78,15 +78,16 @@ export default function QwenTestPage() {
   const root = usePageEnter()
 
   // ─── Connection & Server State ──────────────────────────────────
+  const isHttps = typeof window !== 'undefined' && window.location.protocol === 'https:'
   const [serverStatus, setServerStatus] = useState({
     checking: true,
     available: false,
     modelName: 'qwen2.5-0.5b-instruct-q4_k_m',
     sizeMb: 468.6,
     engine: 'llama-cpp-cpu',
-    backendUrl: 'http://127.0.0.1:5001'
+    backendUrl: isHttps ? API_HOST_URL : 'http://127.0.0.1:5001'
   })
-  const [activeEndpointMode, setActiveEndpointMode] = useState('direct') // 'direct' (5001) or 'proxy' (5000)
+  const [activeEndpointMode, setActiveEndpointMode] = useState(isHttps ? 'proxy' : 'direct') // 'direct' (5001) or 'proxy' (5000)
 
   // ─── Tabs / Modes ──────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState('chat') // 'chat' | 'interview_eval' | 'benchmark'
@@ -143,14 +144,14 @@ export default function QwenTestPage() {
   }, [messages, isGenerating])
 
   const getApiUrl = (path) => {
-    if (activeEndpointMode === 'direct') {
+    if (activeEndpointMode === 'direct' && !isHttps) {
       return `http://127.0.0.1:5001${path}`
     }
     // Node.js proxy route:
     if (path === '/ai/chat') return `${API_BASE_URL}/audio/local-ai/chat`
     if (path === '/interview/evaluate') return `${API_BASE_URL}/audio/local-ai/evaluate`
     if (path === '/interview/cross-question') return `${API_BASE_URL}/audio/local-ai/cross-question`
-    return `http://127.0.0.1:5001${path}`
+    return `${API_BASE_URL}/audio/local-ai${path}`
   }
 
   const checkHealth = async () => {
@@ -285,47 +286,54 @@ export default function QwenTestPage() {
         throw new Error(errData.error || `Server responded with ${res.status}`)
       }
 
-      // Read SSE stream
-      const reader = res.body.getReader()
-      const decoder = new TextDecoder()
-      let buffer = ''
+      const contentType = res.headers.get('content-type') || ''
+      if (contentType.includes('application/json')) {
+        const jsonData = await res.json()
+        accumulatedText = jsonData.response || jsonData.text || ''
+        streamMeta = jsonData
+      } else {
+        // Read SSE stream
+        const reader = res.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ''
 
-      while (true) {
-        const { value, done } = await reader.read()
-        if (done) break
+        while (true) {
+          const { value, done } = await reader.read()
+          if (done) break
 
-        buffer += decoder.decode(value, { stream: true })
-        const lines = buffer.split('\n')
-        buffer = lines.pop() // retain incomplete line
+          buffer += decoder.decode(value, { stream: true })
+          const lines = buffer.split('\n')
+          buffer = lines.pop() // retain incomplete line
 
-        for (const line of lines) {
-          const trimmed = line.trim()
-          if (!trimmed || !trimmed.startsWith('data:')) continue
+          for (const line of lines) {
+            const trimmed = line.trim()
+            if (!trimmed || !trimmed.startsWith('data:')) continue
 
-          const jsonStr = trimmed.slice(5).trim()
-          try {
-            const parsed = JSON.parse(jsonStr)
-            if (parsed.delta) {
-              accumulatedText += parsed.delta
-              // Update last message in-place for immediate rendering
-              setMessages(prev => {
-                const next = [...prev]
-                const lastIdx = next.length - 1
-                if (lastIdx >= 0 && next[lastIdx].role === 'assistant') {
-                  next[lastIdx] = {
-                    ...next[lastIdx],
-                    content: accumulatedText,
-                    isStreaming: true
+            const jsonStr = trimmed.slice(5).trim()
+            try {
+              const parsed = JSON.parse(jsonStr)
+              if (parsed.delta) {
+                accumulatedText += parsed.delta
+                // Update last message in-place for immediate rendering
+                setMessages(prev => {
+                  const next = [...prev]
+                  const lastIdx = next.length - 1
+                  if (lastIdx >= 0 && next[lastIdx].role === 'assistant') {
+                    next[lastIdx] = {
+                      ...next[lastIdx],
+                      content: accumulatedText,
+                      isStreaming: true
+                    }
                   }
-                }
-                return next
-              })
+                  return next
+                })
+              }
+              if (parsed.done) {
+                streamMeta = parsed
+              }
+            } catch (e) {
+              // Ignore non-json chunks
             }
-            if (parsed.done) {
-              streamMeta = parsed
-            }
-          } catch (e) {
-            // Ignore non-json chunks
           }
         }
       }

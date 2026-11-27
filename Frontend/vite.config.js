@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       '/api': { target: 'http://localhost:5000', changeOrigin: true },
       '/ws': { target: 'ws://localhost:5000', ws: true },
+      '/local-ai': { target: 'http://127.0.0.1:5001', changeOrigin: true, rewrite: (path) => path.replace(/^\/local-ai/, '') },
     },
   },
   build: {
