@@ -827,16 +827,35 @@ export default function LandingPage() {
 
   const handleContactSubmit = async (e) => {
     e.preventDefault()
-    if (!contactEmail || !contactMessage) return toast.error('Please fill all fields')
+    if (sendingContact) return
+
+    const trimmedEmail = contactEmail.trim()
+    const trimmedMessage = contactMessage.trim()
+
+    if (!trimmedEmail || !trimmedMessage) {
+      toast.error('Please fill in all fields.')
+      return
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(trimmedEmail)) {
+      toast.error('Please enter a valid email address.')
+      return
+    }
 
     setSendingContact(true)
     try {
-      await api.post('/api/contact', { email: contactEmail, message: contactMessage })
-      toast.success('Message sent successfully! We will get back to you soon.')
-      setContactEmail('')
-      setContactMessage('')
+      const res = await api.post('/contact', { email: trimmedEmail, message: trimmedMessage })
+      if (res.data?.success) {
+        toast.success(res.data?.message || "Your message has been sent successfully! We'll get back to you soon.")
+        setContactEmail('')
+        setContactMessage('')
+      } else {
+        toast.error("Unable to send your message. Please try again later.")
+      }
     } catch (err) {
-      toast.error('Failed to send message. Please try again.')
+      const serverMsg = err.response?.data?.message
+      toast.error(serverMsg || "Unable to send your message. Please try again later.")
     } finally {
       setSendingContact(false)
     }
@@ -1295,6 +1314,7 @@ export default function LandingPage() {
                     placeholder="you@example.com"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
+                    disabled={sendingContact}
                     required
                   />
                   <Textarea
@@ -1303,9 +1323,10 @@ export default function LandingPage() {
                     rows={5}
                     value={contactMessage}
                     onChange={(e) => setContactMessage(e.target.value)}
+                    disabled={sendingContact}
                     required
                   />
-                  <Button type="submit" size="lg" loading={sendingContact} icon={<Send className="h-4 w-4" aria-hidden />}>
+                  <Button type="submit" size="lg" loading={sendingContact} disabled={sendingContact} icon={<Send className="h-4 w-4" aria-hidden />}>
                     {sendingContact ? 'Sending…' : 'Send message'}
                   </Button>
                   <p className="text-2xs leading-relaxed text-faint">

@@ -3,12 +3,16 @@ const fs = require("fs");
 
 // Lazily initialize — avoids crash when key is a placeholder at startup
 let _resend = null;
+let _cachedKey = null;
+
 const getResend = () => {
-  if (!_resend) {
-    if (!process.env.RESEND_API_KEY || process.env.RESEND_API_KEY.startsWith("your_")) {
-      throw new Error("RESEND_API_KEY is not configured. Add it to your .env file.");
-    }
-    _resend = new Resend(process.env.RESEND_API_KEY);
+  const currentKey = process.env.RESEND_API_KEY;
+  if (!currentKey || currentKey.startsWith("your_")) {
+    throw new Error("RESEND_API_KEY is not configured. Add it to your .env file.");
+  }
+  if (!_resend || _cachedKey !== currentKey) {
+    _resend = new Resend(currentKey);
+    _cachedKey = currentKey;
   }
   return _resend;
 };
@@ -319,21 +323,121 @@ const sendWelcomeEmail = async ({ to, name }) => {
 };
 
 /**
- * Send contact form submission
+ * Helper to escape HTML characters in email content
  */
-const sendContactEmail = async (email, message) => {
+function escapeHtml(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+/**
+ * Send contact form submission email
+ */
+const sendContactEmail = async (param1, param2) => {
+  const visitorEmail = typeof param1 === "object" ? param1.email : param1;
+  const rawMessage = typeof param1 === "object" ? param1.message : param2;
+
+  const senderEmail = process.env.RESEND_FROM || "onboarding@resend.dev";
+  const recipientEmail = process.env.CONTACT_TO_EMAIL || "mail.virajbankar@gmail.com";
+
+  if (!recipientEmail) {
+    throw new Error("CONTACT_TO_EMAIL is not configured.");
+  }
+
+  const safeEmail = escapeHtml(visitorEmail);
+  const safeMessage = escapeHtml(rawMessage);
+  const submissionDate = new Date().toLocaleString("en-US", {
+    dateStyle: "full",
+    timeStyle: "long",
+  });
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Contact Form Submission - IntervuSetu</title>
+</head>
+<body style="margin:0;padding:0;background-color:#090d16;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e2e8f0;">
+  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#090d16;padding:40px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#0f1629;border:1px solid #1e293b;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+          <!-- Header -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#06b6d4 100%);padding:36px 32px;text-align:center;">
+              <div style="display:inline-block;background:rgba(255,255,255,0.15);padding:6px 16px;border-radius:24px;margin-bottom:12px;">
+                <span style="color:#ffffff;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">IntervuSetu Platform</span>
+              </div>
+              <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:800;letter-spacing:-0.5px;">New Contact Submission</h1>
+            </td>
+          </tr>
+          <!-- Body -->
+          <tr>
+            <td style="padding:32px;">
+              <p style="color:#94a3b8;font-size:14px;margin-top:0;margin-bottom:20px;">
+                You received a new inquiry from the IntervuSetu landing page contact form.
+              </p>
+              
+              <!-- Sender Details -->
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background:#131c33;border:1px solid #1e293b;border-radius:12px;margin-bottom:24px;overflow:hidden;">
+                <tr>
+                  <td style="padding:16px 20px;border-bottom:1px solid #1e293b;">
+                    <span style="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:4px;">Visitor Email</span>
+                    <a href="mailto:${safeEmail}" style="color:#38bdf8;font-size:15px;font-weight:600;text-decoration:none;">${safeEmail}</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:16px 20px;">
+                    <span style="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:4px;">Date &amp; Time</span>
+                    <span style="color:#e2e8f0;font-size:14px;">${submissionDate}</span>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Message Card -->
+              <div style="background:#131c33;border:1px solid #1e293b;border-radius:12px;padding:20px;margin-bottom:28px;">
+                <span style="color:#64748b;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:10px;">Message Content</span>
+                <div style="color:#f1f5f9;font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word;">${safeMessage}</div>
+              </div>
+
+              <!-- Action Link -->
+              <div style="text-align:center;">
+                <a href="mailto:${safeEmail}?subject=Re:%20Inquiry%20regarding%20IntervuSetu" style="display:inline-block;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:100px;font-weight:700;font-size:14px;">
+                  Reply Directly to Visitor &rarr;
+                </a>
+              </div>
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td style="border-top:1px solid #1e293b;background:#0b1120;padding:20px 32px;text-align:center;">
+              <p style="color:#64748b;font-size:12px;margin:0;">
+                IntervuSetu &bull; AI-Powered Technical Interview Platform
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `;
+
   try {
     const { data, error } = await getResend().emails.send({
-      from: FROM_EMAIL,
-      to: FROM_EMAIL,
-      reply_to: email,
-      subject: `New Contact Form Submission from ${email}`,
-      html: `
-        <h2>New Message from IntervuSetu</h2>
-        <p><strong>From:</strong> ${email}</p>
-        <p><strong>Message:</strong></p>
-        <p style="white-space: pre-wrap;">${message}</p>
-      `,
+      from: senderEmail,
+      to: [recipientEmail],
+      reply_to: visitorEmail,
+      subject: "New Contact Form Submission - IntervuSetu",
+      html,
     });
 
     if (error) {
@@ -342,7 +446,7 @@ const sendContactEmail = async (email, message) => {
     }
     return data;
   } catch (error) {
-    console.error("Failed to send contact email:", error);
+    console.error("Failed to send contact email:", error.message || error);
     throw error;
   }
 };
