@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Mic, Code2, BarChart3, CheckCircle2, ArrowRight, Shield, Menu, X,
   FileText, Heart, Zap, Target, BookOpen, Moon, Sun, Sparkles, Building2,
@@ -1061,10 +1061,23 @@ function FaqItem({ item, isOpen, onToggle }) {
 export default function LandingPage() {
   const { theme, setTheme } = useTheme()
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
   const [openFaq, setOpenFaq] = useState(0)
+
+  const handleUpgradeClick = () => {
+    if (!user) {
+      navigate('/login', { state: { from: '/dashboard?upgrade=true' } })
+      return
+    }
+    if (user.plan === 'pro') {
+      navigate('/dashboard')
+      return
+    }
+    setShowUpgradeModal(true)
+  }
 
   // Contact form state
   const [contactEmail, setContactEmail] = useState('')
@@ -1558,8 +1571,8 @@ export default function LandingPage() {
               <PriceCard {...PLANS[0]} to={user ? '/dashboard' : '/register'} />
               <PriceCard
                 {...PLANS[1]}
-                to={user ? undefined : '/register'}
-                onCtaClick={user ? () => setShowUpgradeModal(true) : undefined}
+                cta={user?.plan === 'pro' ? 'Current Plan (Pro)' : 'Upgrade to Pro'}
+                onCtaClick={handleUpgradeClick}
               />
               <PriceCard {...PLANS[2]} />
             </div>

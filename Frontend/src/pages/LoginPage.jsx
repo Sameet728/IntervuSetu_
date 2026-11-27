@@ -31,7 +31,11 @@ export default function LoginPage() {
   const { login } = useAuth()
   const navigate  = useNavigate()
   const location  = useLocation()
-  const from = location.state?.from || '/dashboard'
+  const rawFrom = location.state?.from
+  // Validate return URL to prevent open redirect vulnerabilities or loops
+  const from = (typeof rawFrom === 'string' && rawFrom.startsWith('/') && !rawFrom.startsWith('//') && !rawFrom.startsWith('/login') && !rawFrom.startsWith('/register'))
+    ? rawFrom
+    : '/dashboard'
 
   const validate = () => {
     const e = {}
@@ -70,7 +74,7 @@ export default function LoginPage() {
       footer={(
         <p className="t-xs">
           New to IntervuSetu?{' '}
-          <Link to="/register" className="font-medium text-accent transition-colors duration-fast hover:text-accent-hover">
+          <Link to="/register" state={{ from }} className="font-medium text-accent transition-colors duration-fast hover:text-accent-hover">
             Create an account
           </Link>
         </p>

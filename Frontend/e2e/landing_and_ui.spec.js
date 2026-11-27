@@ -149,4 +149,72 @@ test.describe('Landing Page Functional, UI Quality & Responsive Audits', () => {
     }
   });
 
+  test('Upgrade to Pro button redirects logged-out candidate to /login with return intent', async ({ page }) => {
+    await page.goto('/');
+    const pricing = page.locator('#pricing');
+    const upgradeBtn = pricing.locator('button:has-text("Upgrade to Pro")');
+    await expect(upgradeBtn).toBeVisible();
+
+    await upgradeBtn.click();
+    await page.waitForURL('**/login');
+    expect(page.url()).toContain('/login');
+    await expect(page.locator('h1:has-text("Welcome back")')).toBeVisible();
+  });
+
+  test('Candidate Dashboard and Profile UI render Pro upgrade and membership elements', async ({ page }) => {
+    let mockPlan = 'free';
+    await page.route('**/api/auth/me', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          user: {
+            _id: '660000000000000000000001',
+            name: 'Jane Candidate',
+            email: 'jane@example.com',
+            plan: mockPlan,
+            role: 'user',
+            transactions: mockPlan === 'pro'
+              ? [{ orderId: 'ord_123', paymentId: 'pay_123', amount: 499, currency: 'INR', status: 'success', date: new Date().toISOString() }]
+              : [],
+          },
+        }),
+      });
+    });
+
+    await page.route('**/api/interviews?**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: [], stats: { total: 0, completed: 0 } }),
+      });
+    });
+
+    // Seed mock token
+    await page.goto('/');
+    await page.evaluate(() => {
+      localStorage.setItem('token', 'mock_valid_token_for_e2e');
+    });
+
+    // 1. Visit dashboard as Free user
+    await page.goto('/dashboard');
+    await expect(page.locator('text=Upgrade to IntervuSetu Pro')).toBeVisible();
+    await expect(page.locator('text=₹499 One-time').first()).toBeVisible();
+    await expect(page.locator('button:has-text("Upgrade to Pro · ₹499")').first()).toBeVisible();
+
+    // 2. Visit profile as Free user
+    await page.goto('/profile');
+    const membershipSection = page.locator('#profile-membership');
+    await expect(membershipSection).toBeVisible();
+    await expect(membershipSection.locator('text=Current Plan: Free Tier')).toBeVisible();
+    await expect(membershipSection.locator('button:has-text("Upgrade to Pro · ₹499")')).toBeVisible();
+
+    // 3. Switch mock to Pro and verify purchase button is hidden
+    mockPlan = 'pro';
+    await page.reload();
+    await expect(page.locator('text=Active Plan: IntervuSetu Pro')).toBeVisible();
+    await expect(page.locator('button:has-text("Upgrade to Pro · ₹499")')).toHaveCount(0);
+  });
+
 });

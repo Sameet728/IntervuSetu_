@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar'
 import { Card, Button, Input, Select, StatusBadge } from '../components/ui/index'
+import UpgradeModal from '../components/ui/UpgradeModal'
 import { useAuth } from '../context/AuthContext'
 import { updateProfile, testGroqKey } from '../api/authAPI'
 import { usePageEnter } from '../motion/index'
@@ -42,10 +43,11 @@ const SECTIONS = [
   { id: 'profile-basic',   label: 'Basic info',   Icon: User },
   { id: 'profile-status',  label: 'Status',       Icon: Briefcase },
   { id: 'profile-goals',   label: 'Career goals', Icon: Target },
-  { id: 'profile-skills',  label: 'Skills',       Icon: Code2 },
-  { id: 'profile-resume',  label: 'Resume',       Icon: FileText },
-  { id: 'profile-billing', label: 'Transactions', Icon: CreditCard },
-  { id: 'profile-ai',      label: 'AI engine',    Icon: Cpu },
+  { id: 'profile-skills',     label: 'Skills',       Icon: Code2 },
+  { id: 'profile-resume',     label: 'Resume',       Icon: FileText },
+  { id: 'profile-membership', label: 'Membership',   Icon: Sparkles },
+  { id: 'profile-billing',    label: 'Transactions', Icon: CreditCard },
+  { id: 'profile-ai',         label: 'AI engine',    Icon: Cpu },
 ]
 
 function Section({ id, icon: Icon, tone = 'accent', title, description, action, children }) {
@@ -96,6 +98,7 @@ export default function ProfilePage() {
   const [testingGroq, setTestingGroq] = useState(false)
   const [groqStatus, setGroqStatus] = useState(null)
   const [showGroqKey, setShowGroqKey] = useState(false)
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false)
 
   const enterRef = usePageEnter([])
 
@@ -482,6 +485,80 @@ export default function ProfilePage() {
             </Section>
 
             <Section
+              id="profile-membership"
+              icon={Sparkles}
+              title="Membership & Subscription"
+              description="Your current plan status, interview quotas, and premium benefits."
+              tone={user?.plan === 'pro' ? 'accent' : 'warning'}
+              action={
+                <span className={user?.plan === 'pro' ? 'badge badge-accent' : 'badge'}>
+                  {user?.plan === 'pro' ? 'Pro Member' : 'Free Plan'}
+                </span>
+              }
+            >
+              {user?.plan === 'pro' ? (
+                <div className="rounded-xl border border-accent/30 bg-accent-soft/30 p-4 sm:p-5">
+                  <div className="flex items-start gap-3.5">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-white shadow-sm">
+                      <CheckCircle2 className="h-5 w-5" aria-hidden />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-semibold text-ink">Active Plan: IntervuSetu Pro</h3>
+                        <span className="badge badge-accent">Verified Lifetime Entitlement</span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted leading-relaxed sm:text-sm">
+                        Your account has full permanent access with unlimited mock interviews, hard & adaptive difficulties, 90-minute session limits, and detailed PDF report exports.
+                      </p>
+                      <div className="mt-3 flex items-center gap-2 text-2xs text-accent">
+                        <Check className="h-3.5 w-3.5" /> All premium features active · No recurring subscription charges
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-hairline bg-inset p-4 sm:p-5">
+                  <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-semibold text-ink">Current Plan: Free Tier</h3>
+                        <span className="badge">Max 3 Interviews</span>
+                      </div>
+                      <p className="mt-1 text-xs text-subtle leading-relaxed sm:text-sm">
+                        Upgrade for ₹499 one-time to lift the 3-interview limit and unlock adaptive rounds with deeper analytics.
+                      </p>
+                      <ul className="mt-3 grid gap-2 text-xs text-muted sm:grid-cols-2">
+                        <li className="flex items-center gap-2">
+                          <Check className="h-3.5 w-3.5 text-success-500" /> Unlimited AI mock interviews
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <Check className="h-3.5 w-3.5 text-success-500" /> Hard & adaptive difficulty rounds
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <Check className="h-3.5 w-3.5 text-success-500" /> Extended session length (up to 90 min)
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <Check className="h-3.5 w-3.5 text-success-500" /> Comprehensive diagnostic PDF reports
+                        </li>
+                      </ul>
+                    </div>
+                    <div className="shrink-0">
+                      <Button
+                        variant="primary"
+                        size="md"
+                        onClick={() => setShowUpgradeModal(true)}
+                        icon={<Sparkles className="h-4 w-4" aria-hidden />}
+                        className="w-full sm:w-auto"
+                      >
+                        Upgrade to Pro · ₹499
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </Section>
+
+            <Section
               id="profile-billing"
               icon={CreditCard}
               title="Transaction history"
@@ -785,6 +862,8 @@ export default function ProfilePage() {
           </aside>
         </div>
       </main>
+
+      <UpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} />
     </div>
   )
 }

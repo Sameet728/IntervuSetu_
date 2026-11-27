@@ -73,6 +73,20 @@ export function AuthProvider({ children }) {
     return verifiedUser
   }
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const res = await getMe()
+      if (res.data?.user) {
+        setUser(res.data.user)
+        localStorage.setItem('user', JSON.stringify(res.data.user))
+        return res.data.user
+      }
+    } catch (err) {
+      console.error('Failed to refresh user profile:', err)
+    }
+    return null
+  }, [])
+
   const logout = useCallback(() => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
@@ -80,7 +94,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, verifyOtp, logout }}>
+    <AuthContext.Provider value={{ user, setUser, refreshUser, loading, login, register, verifyOtp, logout }}>
       {children}
     </AuthContext.Provider>
   )

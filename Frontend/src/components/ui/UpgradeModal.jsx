@@ -6,64 +6,118 @@ import toast from 'react-hot-toast'
 import { useAuth } from '../../context/AuthContext'
 
 const FEATURES = [
-  'Unlimited interviews',
-  'Sessions up to 90+ minutes',
-  'Hard and adaptive difficulties',
-  'Unlimited questions per interview',
-  'Resume-based AI questions',
-  'Detailed analytics and insights',
+  'Unlimited AI mock interviews (bypass 3-round limit)',
+  'Hard and adaptive difficulty interview modes',
+  'Extended interview durations up to 90 minutes',
+  'Resume-anchored scenario and technical questions',
+  'Comprehensive diagnostic PDF report with metric citations',
+  'AMCAT and technical aptitude practice tracks',
 ]
+
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true)
+      return
+    }
+    const script = document.createElement('script')
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.async = true
+    script.onload = () => resolve(true)
+    script.onerror = () => resolve(false)
+    document.body.appendChild(script)
+  })
+}
 
 export default function UpgradeModal({ isOpen, onClose }) {
   const [loading, setLoading] = useState(false)
-  const { user, setUser } = useAuth()
+  const { user, setUser, refreshUser } = useAuth()
 
   const handleUpgrade = async () => {
+    // Prevent duplicate purchases if already Pro
+    if (user?.plan === 'pro') {
+      toast.success('Your account already has active Pro status!')
+      onClose()
+      return
+    }
+
     setLoading(true)
     try {
-      // 1. Create order
-      const { data: orderData } = await createOrder()
-
-      const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_dummykey',
-        amount: orderData.data.amount,
-        currency: orderData.data.currency,
-        name: 'IntervuSetu Pro',
-        description: 'Upgrade to premium features',
-        order_id: orderData.data.id,
-        handler: async function (response) {
-          try {
-            // 2. Verify Payment
-            const verifyRes = await verifyPayment(response)
-
-            if (verifyRes.data.success) {
-              toast.success('Successfully upgraded to Pro!')
-              // Update context user plan
-              setUser(prev => ({ ...prev, plan: 'pro' }))
-              onClose()
-            }
-          } catch (err) {
-            toast.error('Payment verification failed.')
-          }
-        },
-        prefill: {
-          name: user?.name,
-          email: user?.email,
-        },
-        theme: {
-          color: '#2563eb'
-        }
+      // 1. Ensure Razorpay SDK is loaded
+      const isLoaded = await loadRazorpayScript()
+      if (!isLoaded || !window.Razorpay) {
+        toast.error('Unable to load payment gateway. Please check your internet connection and try again.')
+        setLoading(false)
+        return
       }
 
-      const rzp1 = new window.Razorpay(options)
-      rzp1.on('payment.failed', function (response) {
-        toast.error('Payment failed: ' + response.error.description)
-      })
-      rzp1.open()
+      // 2. Request order from backend
+      const { data: orderRes } = await createOrder()
+      const order = orderRes.data
+      const keyId = orderRes.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_dummykey_intervusetu'
 
+      if (!order || !order.id) {
+        toast.error('Could not create payment order. Please try again.')
+        setLoading(false)
+        return
+      }
+
+      const options = {
+        key: keyId,
+        amount: order.amount, // 49900 paise
+        currency: order.currency || 'INR',
+        name: 'IntervuSetu',
+        description: 'Candidate Pro Upgrade (₹499 One-time)',
+        order_id: order.id,
+        handler: async function (response) {
+          try {
+            // 3. Verify Payment on backend
+            const verifyRes = await verifyPayment(response)
+
+            if (verifyRes.data?.success) {
+              toast.success('Successfully upgraded to Pro! Unlimited interviews unlocked.')
+              
+              // Refresh user in auth context from database
+              if (refreshUser) {
+                await refreshUser()
+              } else if (setUser) {
+                setUser((prev) => ({ ...prev, plan: 'pro' }))
+              }
+              onClose()
+            } else {
+              toast.error(verifyRes.data?.message || 'Payment verification failed.')
+            }
+          } catch (err) {
+            console.error('Payment verification error:', err)
+            toast.error(err.response?.data?.message || 'Payment verification failed.')
+          } finally {
+            setLoading(false)
+          }
+        },
+        modal: {
+          ondismiss: function () {
+            setLoading(false)
+            toast('Payment cancelled', { icon: 'ℹ️' })
+          },
+        },
+        prefill: {
+          name: user?.name || '',
+          email: user?.email || '',
+        },
+        theme: {
+          color: '#6366f1',
+        },
+      }
+
+      const rzpInstance = new window.Razorpay(options)
+      rzpInstance.on('payment.failed', function (resp) {
+        setLoading(false)
+        toast.error('Payment failed: ' + (resp.error?.description || 'Transaction unsuccessful'))
+      })
+      rzpInstance.open()
     } catch (err) {
-      toast.error('Error initiating payment')
-    } finally {
+      console.error('Error initiating payment:', err)
+      toast.error(err.response?.data?.message || 'Error initiating payment order. Please try again.')
       setLoading(false)
     }
   }
@@ -72,15 +126,15 @@ export default function UpgradeModal({ isOpen, onClose }) {
     <Modal
       open={isOpen}
       onClose={onClose}
-      title="Upgrade to Pro"
-      description="Keep the interview going past the free limits, with harder questions and a fuller report."
+      title="Upgrade to IntervuSetu Pro"
+      description="One-time upgrade to unlock unlimited mock interviews, adaptive pacing, and diagnostic reports."
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="ghost" size="sm" onClick={onClose} disabled={loading}>
             Maybe later
           </Button>
-          <Button variant="primary" onClick={handleUpgrade} loading={loading}>
-            Upgrade now
+          <Button variant="primary" onClick={handleUpgrade} loading={loading} icon={<Sparkles className="h-4 w-4" />}>
+            Upgrade for ₹499
           </Button>
         </>
       }
@@ -89,20 +143,22 @@ export default function UpgradeModal({ isOpen, onClose }) {
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
           <Sparkles className="h-5 w-5" aria-hidden />
         </span>
-        <p className="t-xs">
-          One-time purchase. No subscription, and your free interviews and history stay untouched.
+        <p className="t-xs text-muted">
+          One-time payment of ₹499. No recurring subscriptions. Keep your complete interview history and unlocked features permanently.
         </p>
       </div>
 
-      <div className="rounded-xl border border-hairline bg-inset p-4">
-        <p className="flex items-baseline gap-1.5">
-          <span className="t-h1 tabular-nums">₹499</span>
-          <span className="t-xs">one-time</span>
+      <div className="rounded-xl border border-hairline bg-inset p-4 sm:p-5">
+        <p className="flex items-baseline gap-2">
+          <span className="t-h1 text-2xl font-bold tabular-nums text-ink">₹499</span>
+          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-2xs font-bold uppercase tracking-wider text-accent">
+            One-time Access
+          </span>
         </p>
 
         <ul className="mt-4 space-y-2.5">
           {FEATURES.map((feature) => (
-            <li key={feature} className="flex items-start gap-2.5 t-sm">
+            <li key={feature} className="flex items-start gap-2.5 t-sm text-ink">
               <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-500" aria-hidden />
               <span>{feature}</span>
             </li>
@@ -110,9 +166,9 @@ export default function UpgradeModal({ isOpen, onClose }) {
         </ul>
       </div>
 
-      <p className="mt-4 flex items-start gap-2 t-xs">
-        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden />
-        Payment is handled by Razorpay. We never see or store your card details.
+      <p className="mt-4 flex items-start gap-2 t-xs text-subtle">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" aria-hidden />
+        Encrypted transaction processed securely via Razorpay. We never store credit card or payment details.
       </p>
     </Modal>
   )

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Input, Button } from '../components/ui/index'
 import AuthShell from '../components/layout/AuthShell'
@@ -57,6 +57,11 @@ export default function RegisterPage() {
 
   const { register, verifyOtp } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const rawFrom = location.state?.from
+  const targetFrom = (typeof rawFrom === 'string' && rawFrom.startsWith('/') && !rawFrom.startsWith('//') && !rawFrom.startsWith('/login') && !rawFrom.startsWith('/register'))
+    ? rawFrom
+    : '/dashboard'
 
   const pw = useMemo(() => getPasswordStrength(form.password), [form.password])
 
@@ -93,7 +98,7 @@ export default function RegisterPage() {
     try {
       await verifyOtp(form.email, otp)
       toast.success('Account verified! Welcome aboard.')
-      navigate('/dashboard')
+      navigate(targetFrom, { replace: true })
     } catch (err) {
       toast.error(err.response?.data?.message || 'Verification failed')
     } finally { setLoading(false) }

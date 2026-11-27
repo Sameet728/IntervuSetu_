@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import Navbar from '../components/layout/Navbar'
+import UpgradeModal from '../components/ui/UpgradeModal'
 import {
   Button, ScorePill, StatusBadge, SkeletonList, EmptyState, SegmentedControl,
   IconButton, Tooltip, StatTile, Meter,
@@ -85,6 +86,7 @@ function AnimatedValue({ value, decimals = 0 }) {
 export default function DashboardPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const colors = useChartColors()
   const [interviews, setInterviews] = useState([])
   const [stats, setStats] = useState(null)
@@ -94,6 +96,20 @@ export default function DashboardPage() {
   const [sort, setSort] = useState('newest')
   const [deleting, setDeleting] = useState(null)
   const [startingPrebuilt, setStartingPrebuilt] = useState(null)
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false)
+
+  // Auto-launch upgrade checkout if navigated with ?upgrade=true
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    if (params.get('upgrade') === 'true') {
+      if (user?.plan !== 'pro') {
+        setShowUpgradeModal(true)
+      } else {
+        toast.success('Your account is already upgraded to Pro!')
+      }
+      navigate('/dashboard', { replace: true })
+    }
+  }, [location.search, user?.plan, navigate])
 
   const enterRef = usePageEnter([])
   const revealRef = useScrollReveal([])
@@ -250,6 +266,62 @@ export default function DashboardPage() {
         </header>
 
         <div ref={revealRef} className="mt-5 space-y-5">
+          {/* ── Pro Upgrade Banner / Status ────────────────────────── */}
+          {user?.plan !== 'pro' ? (
+            <section
+              data-reveal
+              aria-label="Pro plan upgrade"
+              className="relative overflow-hidden rounded-2xl border border-accent/40 bg-gradient-to-r from-accent/15 via-ai/10 to-surface p-5 sm:p-6 shadow-2"
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3.5">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-white shadow-sm">
+                    <Sparkles className="h-5 w-5" aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-bold text-ink sm:text-lg">Upgrade to IntervuSetu Pro</h2>
+                      <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-2xs font-bold uppercase tracking-wider text-accent">
+                        ₹499 One-time
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted leading-relaxed sm:text-sm">
+                      Unlock unlimited mock interviews, hard & adaptive difficulties, 90-minute sessions, and comprehensive diagnostic PDF reports.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    onClick={() => setShowUpgradeModal(true)}
+                    icon={<Sparkles className="h-4 w-4" aria-hidden />}
+                    className="w-full sm:w-auto"
+                  >
+                    Upgrade to Pro · ₹499
+                  </Button>
+                </div>
+              </div>
+            </section>
+          ) : (
+            <section
+              data-reveal
+              aria-label="Pro membership active"
+              className="flex items-center justify-between rounded-xl border border-hairline bg-surface px-5 py-3.5 text-xs"
+            >
+              <div className="flex items-center gap-3">
+                <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent-soft text-accent">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden />
+                </span>
+                <div>
+                  <span className="font-semibold text-ink">Active Pro Plan</span>
+                  <span className="text-faint ml-2 hidden sm:inline">Unlimited AI mock interviews and full analytics unlocked</span>
+                </div>
+              </div>
+              <span className="badge badge-accent">Verified Pro Member</span>
+            </section>
+          )}
+
           {/* ── Metrics ───────────────────────────────────────────── */}
           <section aria-label="Performance summary" data-reveal className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
             <StatTile
@@ -704,6 +776,7 @@ export default function DashboardPage() {
         </div>
       </main>
 
+      <UpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} />
     </div>
   )
 }

@@ -25,11 +25,38 @@ const createOrder = async (req, res, next) => {
       },
     };
 
-    const order = await razorpay.orders.create(options);
+    let order;
+    try {
+      order = await razorpay.orders.create(options);
+    } catch (rzpErr) {
+      // In development with dummy keys, generate structured test order
+      if (
+        process.env.NODE_ENV === "development" &&
+        (process.env.RAZORPAY_KEY_ID?.includes("dummy") || rzpErr?.statusCode === 401)
+      ) {
+        console.warn("Razorpay API authentication failed in development mode; generating local test order.");
+        order = {
+          id: `order_dev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          entity: "order",
+          amount,
+          amount_paid: 0,
+          amount_due: amount,
+          currency: "INR",
+          receipt: options.receipt,
+          status: "created",
+          attempts: 0,
+          notes: options.notes,
+          created_at: Math.floor(Date.now() / 1000),
+        };
+      } else {
+        throw rzpErr;
+      }
+    }
 
     res.json({
       success: true,
       data: order,
+      keyId: process.env.RAZORPAY_KEY_ID || "rzp_test_dummykey_intervusetu",
     });
   } catch (error) {
     console.error("Razorpay create order error:", error);
