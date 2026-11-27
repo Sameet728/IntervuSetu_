@@ -199,7 +199,7 @@ const submitAttempt = async (req, res, next) => {
     const { attemptId } = req.params;
     const { answers, violations } = req.body;
 
-    const attempt = await AptitudeAttempt.findById(attemptId);
+    const attempt = await AptitudeAttempt.findOne({ _id: attemptId, userId: req.user.id });
     if (!attempt || attempt.status !== "started") {
       return res.status(400).json({ success: false, message: "Invalid or already submitted attempt." });
     }

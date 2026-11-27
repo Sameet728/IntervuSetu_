@@ -162,6 +162,11 @@ export default function InterviewRoomPage() {
 
   const connectWS = useCallback(() => {
     const token = localStorage.getItem('token')
+    if (!token) {
+      toast.error('Authentication required. Please sign in.')
+      navigate('/login')
+      return
+    }
     const wsUrl = `${import.meta.env.VITE_WS_URL || 'ws://localhost:5000'}/ws/interview?token=${token}&interviewId=${interviewId}`
     const ws = new WebSocket(wsUrl)
     wsRef.current = ws
@@ -177,9 +182,14 @@ export default function InterviewRoomPage() {
 
     ws.onerror = () => toast.error('Connection error. Please refresh.')
     ws.onclose = (e) => {
-      if (e.code !== 1000) toast.error('Connection lost.')
+      if (e.code === 4001) {
+        toast.error('Session expired or unauthorized. Please log in again.')
+        navigate('/login')
+      } else if (e.code !== 1000) {
+        toast.error('Connection lost.')
+      }
     }
-  }, [interviewId, user])
+  }, [interviewId, user, navigate])
 
   const handleWSMessage = useCallback((type, payload) => {
     switch (type) {

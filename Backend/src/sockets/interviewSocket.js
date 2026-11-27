@@ -28,15 +28,20 @@ const markAlive = function markAlive() {
 const authenticateWS = (request) => {
   const { query } = url.parse(request.url, true);
   const token = query.token;
-  if (!token || token === "demo-token" || token === "guest-token" || token === "null" || token === "undefined") {
-    return { id: "660000000000000000000001", name: "Demo Candidate" };
+  if (!token || token === "null" || token === "undefined") {
+    return null;
+  }
+
+  if (!process.env.JWT_SECRET) {
+    return null;
   }
 
   try {
-    return jwt.verify(token, process.env.JWT_SECRET || "super_secret_dev_key_intervusetu_2026");
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!decoded || !decoded.id || decoded.orgId || decoded.role === "organization") return null;
+    return decoded;
   } catch {
-    // In dev / test mode, allow guest
-    return { id: "660000000000000000000001", name: "Demo Candidate" };
+    return null;
   }
 };
 
@@ -60,7 +65,12 @@ const initializeSocket = (server) => {
     ws.on("pong", markAlive);
 
     // Authenticate
-    const user = authenticateWS(request) || { id: "660000000000000000000001", name: "Demo Candidate" };
+    const user = authenticateWS(request);
+    if (!user) {
+      send(ws, "error", { message: "Unauthorized: Invalid or missing token" });
+      ws.close(4001, "Unauthorized");
+      return;
+    }
 
     const { query } = url.parse(request.url, true);
     const interviewId = query.interviewId;

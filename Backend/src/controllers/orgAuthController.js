@@ -5,7 +5,7 @@ const bcrypt = require("bcryptjs");
 const { sendOtpEmail, sendSignupOtpEmail, sendWelcomeEmail } = require("../services/emailService");
 
 const signToken = (orgId) =>
-  jwt.sign({ orgId }, process.env.JWT_SECRET, {
+  jwt.sign({ orgId, role: "organization" }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || "7d",
   });
 
@@ -58,7 +58,9 @@ const register = async (req, res, next) => {
     }
 
     // Log OTP to console to help with local development when Resend is unverified
-    console.log(`[DEVELOPMENT] Org Signup OTP for ${email}: ${otp}`);
+    if (process.env.NODE_ENV !== "production") {
+      console.log(`[DEVELOPMENT] Org Signup OTP for ${email}: ${otp}`);
+    }
 
     await sendSignupOtpEmail({ to: org.email, name: org.name, otp });
 
@@ -201,7 +203,10 @@ const forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
     const org = await Organization.findOne({ email });
-    if (!org) return res.status(404).json({ success: false, message: "Organization not found" });
+    if (!org) {
+      // Non-enumerating response
+      return res.json({ success: true, message: "If an account with that email exists, an OTP has been sent." });
+    }
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const hashedOtp = await bcrypt.hash(otp, 10);
@@ -211,10 +216,12 @@ const forgotPassword = async (req, res, next) => {
     await org.save();
 
     // Log OTP to console to help with local development when Resend is unverified
-    console.log(`[DEVELOPMENT] Org Forgot Password OTP for ${email}: ${otp}`);
+    if (process.env.NODE_ENV !== "production") {
+      console.log(`[DEVELOPMENT] Org Forgot Password OTP for ${email}: ${otp}`);
+    }
 
     await sendOtpEmail({ to: org.email, name: org.name, otp });
-    res.json({ success: true, message: "OTP sent to email" });
+    res.json({ success: true, message: "If an account with that email exists, an OTP has been sent." });
   } catch (error) {
     next(error);
   }

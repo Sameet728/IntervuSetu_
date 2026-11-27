@@ -384,14 +384,10 @@ const getMyInterviews = async (req, res, next) => {
  */
 const getInterview = async (req, res, next) => {
   try {
-    let interview = await Interview.findOne({
+    const interview = await Interview.findOne({
       _id: req.params.id,
       userId: req.user.id,
     }).lean();
-
-    if (!interview) {
-      interview = await Interview.findById(req.params.id).lean();
-    }
 
     if (!interview) {
       return res.status(404).json({ success: false, message: "Interview not found" });
@@ -408,18 +404,12 @@ const getInterview = async (req, res, next) => {
  */
 const getTranscript = async (req, res, next) => {
   try {
-    let interview = await Interview.findOne({
+    const interview = await Interview.findOne({
       _id: req.params.id,
       userId: req.user.id,
     })
       .select("transcript role experienceLevel interviewType startedAt completedAt")
       .lean();
-
-    if (!interview) {
-      interview = await Interview.findById(req.params.id)
-        .select("transcript role experienceLevel interviewType startedAt completedAt")
-        .lean();
-    }
 
     if (!interview) {
       return res.status(404).json({ success: false, message: "Interview not found" });

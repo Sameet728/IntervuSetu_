@@ -1,83 +1,66 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { loginUser, registerUser, getMe } from '../api/authAPI'
-
-export const DEMO_USER = {
-  _id: '660000000000000000000001',
-  id: '660000000000000000000001',
-  name: 'Demo Candidate',
-  email: 'candidate@intervusetu.ai',
-  role: 'candidate',
-  plan: 'pro',
-  isActive: true,
-}
 
 const AuthContext = createContext(null)
 export const useAuth = () => useContext(AuthContext)
 
 export function AuthProvider({ children }) {
-  const [user,    setUser]    = useState(() => {
+  const [user, setUser] = useState(() => {
+    const token = localStorage.getItem('token')
     const cached = localStorage.getItem('user')
+    if (!token || token === 'demo-token') return null
     try {
-      return cached ? JSON.parse(cached) : DEMO_USER
+      return cached ? JSON.parse(cached) : null
     } catch {
-      return DEMO_USER
+      return null
     }
   })
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   // Rehydrate on mount
   useEffect(() => {
     const token = localStorage.getItem('token')
-    if (!token) {
-      localStorage.setItem('token', 'demo-token')
-      localStorage.setItem('user', JSON.stringify(DEMO_USER))
-      setUser(DEMO_USER)
+    if (!token || token === 'demo-token') {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      setUser(null)
+      setLoading(false)
       return
     }
 
     getMe()
-      .then(res => {
+      .then((res) => {
         if (res.data?.user) {
           setUser(res.data.user)
           localStorage.setItem('user', JSON.stringify(res.data.user))
+        } else {
+          localStorage.removeItem('token')
+          localStorage.removeItem('user')
+          setUser(null)
         }
       })
       .catch(() => {
-        // Fall back to demo user so testing works without authentication friction
-        if (!user) {
-          setUser(DEMO_USER)
-          localStorage.setItem('user', JSON.stringify(DEMO_USER))
-        }
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        setUser(null)
+      })
+      .finally(() => {
+        setLoading(false)
       })
   }, [])
 
   const login = async (email, password) => {
-    try {
-      const res = await loginUser({ email, password })
-      const { token, user: loggedUser } = res.data
-      localStorage.setItem('token', token)
-      localStorage.setItem('user', JSON.stringify(loggedUser))
-      setUser(loggedUser)
-      return loggedUser
-    } catch (err) {
-      // In demo mode allow login bypass
-      localStorage.setItem('token', 'demo-token')
-      localStorage.setItem('user', JSON.stringify(DEMO_USER))
-      setUser(DEMO_USER)
-      return DEMO_USER
-    }
+    const res = await loginUser({ email, password })
+    const { token, user: loggedUser } = res.data
+    localStorage.setItem('token', token)
+    localStorage.setItem('user', JSON.stringify(loggedUser))
+    setUser(loggedUser)
+    return loggedUser
   }
 
   const register = async (name, email, password) => {
-    try {
-      const res = await registerUser({ name, email, password })
-      return res.data
-    } catch {
-      localStorage.setItem('token', 'demo-token')
-      localStorage.setItem('user', JSON.stringify(DEMO_USER))
-      setUser(DEMO_USER)
-      return { success: true, message: 'Demo mode active' }
-    }
+    const res = await registerUser({ name, email, password })
+    return res.data
   }
 
   const verifyOtp = async (email, otp) => {
@@ -90,12 +73,11 @@ export function AuthProvider({ children }) {
     return verifiedUser
   }
 
-  const logout = () => {
-    // Reset back to demo user
-    setUser(DEMO_USER)
-    localStorage.setItem('token', 'demo-token')
-    localStorage.setItem('user', JSON.stringify(DEMO_USER))
-  }
+  const logout = useCallback(() => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    setUser(null)
+  }, [])
 
   return (
     <AuthContext.Provider value={{ user, loading, login, register, verifyOtp, logout }}>

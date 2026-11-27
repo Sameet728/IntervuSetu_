@@ -21,7 +21,10 @@ orgApi.interceptors.response.use(
     if (err.response?.status === 401) {
       localStorage.removeItem('orgToken')
       localStorage.removeItem('org')
-      window.location.href = '/org/login'
+      const isAuthEndpoint = err.config?.url?.includes('/org/auth/login') || err.config?.url?.includes('/org/auth/register')
+      if (!isAuthEndpoint && window.location.pathname !== '/org/login' && window.location.pathname !== '/org/register') {
+        window.location.href = '/org/login'
+      }
     }
     return Promise.reject(err)
   }

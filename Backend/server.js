@@ -4,6 +4,12 @@ const app = require("./src/app");
 const connectDB = require("./src/config/db");
 const { initializeSocket } = require("./src/sockets/interviewSocket");
 
+// Fail startup immediately if JWT_SECRET is missing or empty
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.trim() === "") {
+    console.error("❌ FATAL: JWT_SECRET environment variable is missing or empty.");
+    process.exit(1);
+}
+
 const PORT = process.env.PORT || 5000;
 
 // Connect to MongoDB then start server

@@ -1,16 +1,5 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
-const { DEFAULT_USER_ID } = require("../config/inMemoryDB");
-
-const DEMO_USER = {
-  _id: DEFAULT_USER_ID,
-  id: DEFAULT_USER_ID,
-  name: "Demo Candidate",
-  email: "candidate@intervusetu.ai",
-  role: "candidate",
-  plan: "pro",
-  isActive: true,
-};
 
 const protect = async (req, res, next) => {
   let token;
@@ -19,28 +8,33 @@ const protect = async (req, res, next) => {
     token = req.headers.authorization.split(" ")[1];
   }
 
-  // If no token or demo token in development, allow seamless testing without login
-  if (!token || token === "demo-token" || token === "guest-token" || token === "null" || token === "undefined") {
-    req.user = DEMO_USER;
-    return next();
+  if (!token || token === "null" || token === "undefined") {
+    return res.status(401).json({ success: false, message: "Not authorized. No token provided." });
+  }
+
+  if (!process.env.JWT_SECRET) {
+    return res.status(500).json({ success: false, message: "Authentication service configuration error." });
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || "super_secret_dev_key_intervusetu_2026");
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    // Must be a candidate/user token (has id, not orgId, and not organization role)
+    if (!decoded.id || decoded.orgId || decoded.role === "organization") {
+      return res.status(401).json({ success: false, message: "Invalid token type." });
+    }
+
     const user = await User.findById(decoded.id).select("-password -__v");
 
     if (!user || !user.isActive) {
-      req.user = DEMO_USER;
-      return next();
+      return res.status(401).json({ success: false, message: "User not found or deactivated." });
     }
 
     req.user = user;
     next();
   } catch (error) {
-    // In dev / test mode, fallback to demo user to prevent login blockers
-    req.user = DEMO_USER;
-    next();
+    return res.status(401).json({ success: false, message: "Invalid or expired token." });
   }
 };
 
-module.exports = { protect, DEMO_USER };
+module.exports = { protect };

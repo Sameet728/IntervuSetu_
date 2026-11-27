@@ -8,15 +8,19 @@ const protectOrg = async (req, res, next) => {
     token = req.headers.authorization.split(" ")[1];
   }
 
-  if (!token) {
+  if (!token || token === "null" || token === "undefined") {
     return res.status(401).json({ success: false, message: "Not authorized. No token provided." });
+  }
+
+  if (!process.env.JWT_SECRET) {
+    return res.status(500).json({ success: false, message: "Authentication service configuration error." });
   }
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Must be an org token (has orgId, not id)
-    if (!decoded.orgId) {
+    // Must be an org token (has orgId, not candidate id, and not candidate role)
+    if (!decoded.orgId || (decoded.role && decoded.role !== "organization")) {
       return res.status(401).json({ success: false, message: "Invalid token type." });
     }
 
