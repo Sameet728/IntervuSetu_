@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import Navbar from '../components/layout/Navbar'
 import { Button, StatusBadge } from '../components/ui/index'
 import { usePageEnter } from '../motion/hooks'
+import { API_BASE_URL } from '../api/axios'
 import {
   Download, Cpu, Mic, HardDrive, CheckCircle2, AlertCircle,
   Zap, ShieldCheck, ArrowRight, ArrowUpRight, RefreshCw, Sparkles, Play,
@@ -38,7 +39,7 @@ export default function OfflineModelHub() {
 
   const fetchStatus = async (isPolling = false) => {
     try {
-      const res = await fetch('http://localhost:5000/api/audio/models/status', {
+      const res = await fetch(`${API_BASE_URL}/audio/models/status`, {
         signal: AbortSignal.timeout(3000)
       })
       if (res.ok) {
@@ -75,19 +76,20 @@ export default function OfflineModelHub() {
   const handleDownloadPack = async () => {
     setDownloading(true)
     try {
-      const res = await fetch('http://localhost:5000/api/audio/models/download', {
+      const res = await fetch(`${API_BASE_URL}/audio/models/download`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       })
-      if (res.ok) {
-        toast.success('Download initiated! Models are saving to local disk.')
-        fetchStatus()
+      const data = await res.json()
+      if (res.ok && data.success) {
+        toast.success(data.message || 'Offline AI models ready & active on local disk!')
+        await fetchStatus()
       } else {
-        toast.error('Download failed to start')
-        setDownloading(false)
+        toast.error(data.error || 'Download failed to start')
       }
     } catch (err) {
       toast.error('Could not connect to model service: ' + err.message)
+    } finally {
       setDownloading(false)
     }
   }
@@ -99,7 +101,7 @@ export default function OfflineModelHub() {
     const t0 = performance.now()
 
     try {
-      const res = await fetch('http://localhost:5000/api/audio/local-ai/evaluate', {
+      const res = await fetch(`${API_BASE_URL}/audio/local-ai/evaluate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -151,6 +153,14 @@ export default function OfflineModelHub() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.open(`${API_BASE_URL}/audio/download-client-pack?platform=windows`, '_blank')}
+              icon={<Download className="h-3.5 w-3.5" aria-hidden />}
+            >
+              Download Local AI Pack (.bat)
+            </Button>
             <Button variant="secondary" size="sm" onClick={() => fetchStatus()} disabled={modelStatus.checking} icon={<RefreshCw className={`h-3.5 w-3.5 ${modelStatus.checking ? 'animate-spin' : ''}`} aria-hidden />}>
               Refresh Status
             </Button>

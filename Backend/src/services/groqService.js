@@ -71,6 +71,7 @@ async function generateQuestionsWithGroq({
   apiKey = null,
   model = DEFAULT_MODEL,
   codingQCount = 1,  // number of coding questions to include
+  setupAnswers = [],
 }) {
   const key = getApiKey(apiKey);
   if (!key) {
@@ -82,31 +83,65 @@ async function generateQuestionsWithGroq({
   
   // Exclude the self-intro question (it's injected separately)
   const nonIntroCount = countNum - 1;
-  const actualCodingCount = Math.min(codingQCount, interviewType === "hr" || interviewType === "behavioral" ? 0 : 2);
-  const nonCodingCount = Math.max(nonIntroCount - actualCodingCount, 1);
+  const isPeopleRound = interviewType === "hr" || interviewType === "behavioral";
+  const codingCap = interviewType === "system_design" ? 1 : 2;
+  const actualCodingCount = isPeopleRound ? 0 : Math.min(codingQCount || 0, codingCap);
 
-  const prompt = `You are a Principal Technical Interviewer at a top-tier tech firm.
+  const roundDirectives = {
+    hr: `This is an HR round. Every question must cover motivation, values, culture fit, communication, teamwork, conflict, feedback, career goals, or workplace behaviour.
+- Do NOT ask coding, algorithm, data structure, system design, architecture, database, API, or any technology/stack question.
+- Do NOT mention the candidate's tech stack at all.
+- Use plain, human language, like a real HR conversation.`,
+    behavioral: `This is a behavioral round. Every question must ask for a real past example and be answerable with the STAR method.
+- Focus on ownership, conflict, leadership, failure, pressure, ambiguity, feedback, collaboration, or ethics.
+- Do NOT ask coding, algorithm, system design, database, API, or any technology/stack question.
+- Do NOT mention the candidate's tech stack at all.`,
+    technical: `This is a technical round. Ask about coding, debugging, language/runtime behaviour, data structures, APIs, databases, testing, and engineering trade-offs.
+- Anchor the questions in the candidate's actual tech stack.
+- Do NOT ask generic HR or culture-fit questions. A self-introduction is added separately.`,
+    system_design: `This is a system design round. Ask architecture and design-scenario questions: scalability, reliability, data modelling, caching, queues, consistency, observability, and trade-offs.
+- At most ${actualCodingCount} question may be a coding exercise.
+- Do NOT ask generic HR or culture-fit questions.`,
+    mixed: `This is a mixed round. Blend technical theory, system design, behavioral evidence, and ${actualCodingCount} coding question(s).
+- Keep the people questions relevant to engineering collaboration, not generic HR filler.`,
+  }[interviewType] || "";
+
+  const calibration = Array.isArray(setupAnswers) && setupAnswers.length
+    ? `\nCandidate calibration answers (honour these):\n${setupAnswers
+        .slice(0, 4)
+        .map((item) => `- ${String(item.question || "").slice(0, 120)} => ${String(item.answer || "").slice(0, 160)}`)
+        .join("\n")}\n`
+    : "";
+
+  const prompt = `You are a Principal Interviewer designing a ${interviewType} round.
 Generate exactly ${nonIntroCount} interview questions for:
 - Role: ${role}
 - Experience: ${experienceLevel}
-- Tech Stack: ${techStr}
+- Tech Stack: ${isPeopleRound ? "(not relevant for this round)" : techStr}
 - Interview Type: ${interviewType}
 - Difficulty: ${difficulty}
-${resumeText ? `- Candidate Resume Context: ${resumeText.slice(0, 1500)}` : ""}
+${resumeText ? `- Candidate Resume Context: ${resumeText.slice(0, 1800)}` : ""}${calibration}
 
-IMPORTANT STRUCTURE RULES:
+ROUND RULES:
+${roundDirectives}
+
+STRUCTURE RULES:
 - Include exactly ${actualCodingCount} coding question(s) (type: "code"). Place them last.
-- Include ${Math.ceil(nonCodingCount * 0.15)} HR behavioral question(s) (type: "hr") right after introduction
-- Include ${Math.ceil(nonCodingCount * 0.25)} behavioral question(s) (type: "behavioral")
-- Fill the rest with technical theory and system design questions
-- Do NOT include a self-introduction question (it will be added separately)
-- Progressive difficulty: warm-up HR → behavioral → technical → coding
+${isPeopleRound
+  ? `- Use type "hr" for motivation/values/culture questions and "behavioral" for STAR stories.`
+  : interviewType === "system_design"
+    ? `- Use type "system_design" for architecture questions and "theory" only for a foundational concept check.`
+    : `- Use type "theory" for conceptual depth, "system_design" for architecture, "behavioral" for collaboration evidence, and include ${actualCodingCount} "code" question(s).`}
+- Do NOT include a self-introduction question (it will be added separately).
+- Progressive difficulty: warm-up → core depth → edge cases.
+- Keep every question under 45 words. One focused question per item, no multi-part essays.
 
 Rules:
-1. Provide a progressive difficulty arc (from foundational principles to deep architecture/edge-cases).
+1. Every question must fit the selected round. Do not drift into another round.
 2. For coding/theory: include specific, real-world engineering scenarios.
-3. For behavioral/hr: use STAR format scenarios.
-4. Output STRICTLY a valid JSON array and nothing else. No Markdown fences, no preface, no trailing text.
+3. For behavioral: ask for a specific past example; never ask hypothetical "what would you do" questions.
+4. Questions should be answerable aloud in 2-5 minutes.
+5. Output STRICTLY a valid JSON array and nothing else. No Markdown fences, no preface, no trailing text.
 
 Format:
 [
@@ -159,14 +194,22 @@ Format:
         throw new Error("Groq returned invalid question array format");
       }
 
-      return questions.map((q, idx) => ({
+      const normalized = questions.map((q, idx) => ({
         questionId: q.questionId || `q${idx + 1}`,
-        question: q.question,
+        question: String(q.question || "").trim().slice(0, 400),
         questionType: q.questionType || "theory",
         difficulty: q.difficulty || "medium",
         expectedAnswer: q.expectedAnswer || "",
         topic: q.topic || role,
-      }));
+      })).filter((q) => q.question);
+
+      if (normalized.length <= nonIntroCount) return normalized;
+
+      // The model sometimes over-delivers; keep the promised count while
+      // preserving the requested coding exercises (they are generated last).
+      const code = normalized.filter((q) => q.questionType === "code").slice(0, actualCodingCount);
+      const rest = normalized.filter((q) => q.questionType !== "code");
+      return [...rest.slice(0, Math.max(0, nonIntroCount - code.length)), ...code];
     } catch (err) {
       lastError = err;
       console.warn(`⚠️ Groq model '${m}' failed (${err.message}). Trying fallback model...`);
@@ -174,15 +217,6 @@ Format:
   }
 
   throw lastError || new Error("All Groq candidate models failed");
-
-  return questions.map((q, idx) => ({
-    questionId: q.questionId || `q${idx + 1}`,
-    question: q.question,
-    questionType: q.questionType || "theory",
-    difficulty: q.difficulty || "medium",
-    expectedAnswer: q.expectedAnswer || "",
-    topic: q.topic || role,
-  }));
 }
 
 /**

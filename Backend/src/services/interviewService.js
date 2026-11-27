@@ -126,6 +126,61 @@ function buildConversationalQuestion(nextQuestion, prevEvaluation = null, wasSki
 }
 
 /**
+ * Pick a short conversational acknowledgment that matches time pressure.
+ */
+function selectFollowupAck(pacing = null) {
+  const tight = pacing?.urgency === "critical" || pacing?.urgency === "tight";
+  const pool = tight
+    ? [
+        "Quick follow-up — ",
+        "One quick check on that — ",
+        "Briefly — ",
+        "Got it. Quick question — ",
+      ]
+    : [
+        "Interesting. Let me probe a bit deeper — ",
+        "Got it. I want to dig into that a little more — ",
+        "Okay, that's a good start. One more on this — ",
+        "Right. Let me follow up on that — ",
+        "Makes sense. How about this — ",
+      ];
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/**
+ * Clean a model-produced follow-up so it can be spoken verbatim.
+ */
+function normalizeFollowupQuestion(text, pacing = null) {
+  let value = String(text || "")
+    .replace(/<\|im_end\|>/g, " ")
+    .replace(/^\s*(?:CROSS_QUESTION|FOLLOWUP)\s*:\s*/i, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, "")
+    .trim();
+
+  if (!value) return "";
+
+  // A truncated generation (token cap, lost stream) leaves a dangling
+  // conjunction or comma. Treat it as unusable so a clean question is
+  // generated instead of speaking a broken sentence.
+  const lastWord = (value.split(/\s+/).pop() || "").toLowerCase();
+  const DANGLING = /^(and|or|but|the|a|an|to|of|for|with|in|on|at|by|that|which|how|what|why|when|where|is|are|was|were|be|as|from|into|about|your|their|its|it|this|these|those|can|would|should|could)$/;
+  if (/[,\-–—]$/.test(value) || DANGLING.test(lastWord)) return "";
+
+  if (pacing?.targetFollowupSize === "short") {
+    const firstSentence = value.match(/^.*?[?.!](?=\s|$)/);
+    if (firstSentence) {
+      const candidate = firstSentence[0].trim();
+      if (candidate.split(/\s+/).filter(Boolean).length >= 4) value = candidate;
+    }
+  }
+
+  if (!/[?.!]$/.test(value)) value += "?";
+  return value;
+}
+
+/**
  * Start the interview session.
  */
 const startInterview = async (interviewId, candidateName) => {
@@ -275,7 +330,7 @@ const markQuestionStarted = async (interviewId) => {
  * Process user's answer to the current question.
  * Decides: follow-up OR next question OR complete.
  */
-const submitAnswer = async (interviewId, userAnswer, code = null) => {
+const submitAnswer = async (interviewId, userAnswer, code = null, events = {}) => {
   const interview = await Interview.findById(interviewId);
   if (!interview || interview.status !== "active") {
     throw new Error("Interview not active");
@@ -298,6 +353,19 @@ const submitAnswer = async (interviewId, userAnswer, code = null) => {
   // Evaluate the answer
   const evaluation = await processAnswer(interview, currentQ, userAnswer, code);
 
+  // Evaluation is the longest stage. Hand the score/feedback to the client
+  // immediately instead of making it wait for the follow-up decision too.
+  if (typeof events.onEvaluation === "function") {
+    events.onEvaluation({
+      score: evaluation.score,
+      shortFeedback: evaluation.shortFeedback,
+      brutalFeedback: evaluation.brutalFeedback,
+      canAskFollowup: evaluation.canAskFollowup,
+      followupCount: currentQ.followupCount || 0,
+      pacing: evaluation.pacing,
+    });
+  }
+
   // Record the answer
   currentQ.answers.push({
     type: currentQ.followupCount === 0 ? "main" : "followup",
@@ -313,37 +381,52 @@ const submitAnswer = async (interviewId, userAnswer, code = null) => {
       .filter((a) => a.type === "followup")
       .map((a) => ({ question: a.followupQuestion, answer: a.answer }));
 
-    const rawFollowup = await getFollowupQuestion(
-      currentQ,
-      userAnswer,
-      code,
-      previousFollowups,
-      interview.longTermSummary,
-      evaluation.pacing
-    );
+    const acknowledgement = selectFollowupAck(evaluation.pacing);
+    const isFirstFollowup = !currentQ.followupCount;
+    let rawFollowup = "";
+    let streamOpen = false;
 
-    // Add natural acknowledgment before the follow-up, adapted to time pacing urgency
-    let conversationalFollowup;
-    if (evaluation.pacing?.urgency === "critical" || evaluation.pacing?.urgency === "tight") {
-      const tightAcks = [
-        "Quick follow-up — ",
-        "One quick check on that — ",
-        "Briefly — ",
-        "Got it. Quick question — ",
-      ];
-      const ackIdx = Math.floor(Math.random() * tightAcks.length);
-      conversationalFollowup = tightAcks[ackIdx] + rawFollowup;
-    } else {
-      const followupAcknowledgments = [
-        "Interesting. Let me probe a bit deeper — ",
-        "Got it. I want to dig into that a little more — ",
-        "Okay, that's a good start. One more on this — ",
-        "Right. Let me follow up on that — ",
-        "Makes sense. How about this — ",
-      ];
-      const ackIdx = Math.floor(Math.random() * followupAcknowledgments.length);
-      conversationalFollowup = followupAcknowledgments[ackIdx] + rawFollowup;
+    if (typeof events.onFollowupStart === "function") {
+      streamOpen = true;
+      events.onFollowupStart({ urgency: evaluation.pacing?.urgency || "normal" });
     }
+
+    // Fast path: the evaluation call already produced a probing cross-question.
+    // Reuse it instead of paying for a second local-LLM round-trip.
+    const reusable = isFirstFollowup
+      ? normalizeFollowupQuestion(evaluation.crossQuestion, evaluation.pacing)
+      : "";
+
+    if (reusable) {
+      console.log("⚡ Reusing cross-question from evaluation (skipping second LLM call)");
+      rawFollowup = reusable;
+      if (typeof events.onFollowupDelta === "function") {
+        events.onFollowupDelta(acknowledgement + rawFollowup);
+      }
+    } else {
+      // Subsequent follow-ups need fresh context, so stream a new generation.
+      if (typeof events.onFollowupDelta === "function") {
+        events.onFollowupDelta(acknowledgement);
+      }
+      const generated = await getFollowupQuestion(
+        currentQ,
+        userAnswer,
+        code,
+        previousFollowups,
+        interview.longTermSummary,
+        evaluation.pacing,
+        { role: interview.role, techStack: interview.techStack, interviewType: interview.interviewType },
+        { onToken: typeof events.onFollowupDelta === "function" ? events.onFollowupDelta : null }
+      );
+      rawFollowup = normalizeFollowupQuestion(generated, evaluation.pacing) || normalizeFollowupQuestion(
+        currentQ.questionType === "hr" || currentQ.questionType === "behavioral"
+          ? "Can you make that concrete — what did you personally do, and what was the result?"
+          : "Can you walk me through the trade-offs and edge cases of that approach?",
+        evaluation.pacing
+      );
+    }
+
+    const conversationalFollowup = `${acknowledgement}${rawFollowup}`.trim();
 
     currentQ.followupCount += 1;
 
@@ -360,9 +443,14 @@ const submitAnswer = async (interviewId, userAnswer, code = null) => {
 
     await interview.save();
 
+    if (streamOpen && typeof events.onFollowupEnd === "function") {
+      events.onFollowupEnd(conversationalFollowup);
+    }
+
     return {
       action: "followup",
       followupQuestion: conversationalFollowup,
+      streamed: streamOpen,
       evaluation: {
         score: evaluation.score,
         shortFeedback: evaluation.shortFeedback,
@@ -694,6 +782,55 @@ const _advanceToNext = async (interview, idx, evaluation, wasSkipped = false) =>
 };
 
 /**
+ * Force-submit an active interview. Used when proctoring determines the
+ * candidate has left the session (focus lost beyond the grace period).
+ */
+const autoSubmitInterview = async (interviewId, reason = "Proctoring violation") => {
+  const interview = await Interview.findById(interviewId);
+  if (!interview) return null;
+
+  if (interview.status !== "active") {
+    return {
+      autoSubmitted: interview.status === "auto_submitted",
+      status: interview.status,
+      reason: interview.autoSubmitReason || reason,
+      violationCount: interview.violationCount || 0,
+      maxViolations: MAX_VIOLATIONS,
+    };
+  }
+
+  interview.status = "auto_submitted";
+  interview.autoSubmitted = true;
+  interview.autoSubmitReason = reason;
+  interview.completedAt = new Date();
+  interview.totalTimeTaken = Math.round(
+    (interview.completedAt - (interview.startedAt || interview.completedAt)) / 1000
+  );
+
+  if (!Array.isArray(interview.transcript)) interview.transcript = [];
+  interview.transcript.push({
+    role: "ai",
+    content: `Interview submitted automatically. ${reason}`,
+    entryType: "proctoring",
+    timestamp: new Date(),
+  });
+
+  await interview.save();
+
+  buildReport(interview._id).catch((e) =>
+    console.error("Auto-submit report error:", e.message)
+  );
+
+  return {
+    autoSubmitted: true,
+    status: "auto_submitted",
+    reason,
+    violationCount: interview.violationCount || 0,
+    maxViolations: MAX_VIOLATIONS,
+  };
+};
+
+/**
  * Record a proctoring violation.
  */
 const recordViolation = async (interviewId, violationType, details = "") => {
@@ -708,6 +845,7 @@ const recordViolation = async (interviewId, violationType, details = "") => {
   if (interview.violationCount >= MAX_VIOLATIONS) {
     interview.status = "auto_submitted";
     interview.autoSubmitted = true;
+    interview.autoSubmitReason = "Proctoring violation limit reached";
     interview.completedAt = new Date();
     interview.totalTimeTaken = Math.round(
       (interview.completedAt - (interview.startedAt || interview.completedAt)) / 1000
@@ -753,5 +891,6 @@ module.exports = {
   provideHint,
   clarifyQuestion,
   recordViolation,
+  autoSubmitInterview,
   updateQuestionTimer,
 };

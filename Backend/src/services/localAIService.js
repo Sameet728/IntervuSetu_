@@ -124,62 +124,170 @@ function getTemplateCategory(role = "") {
 
 const LOCAL_AI_URL = process.env.LOCAL_AI_URL || "http://127.0.0.1:5001";
 
-async function generateQuestionsFallback({ role, count = 5, techStack = [], difficulty = "medium", experienceLevel = "mid" }) {
-  // 1. Try Qwen 2.5 0.5B Local Microservice
+const TECHNICAL_PATTERN = /\b(react|vue|angular|node|javascript|typescript|python|java|sql|database|api|algorithm|complexity|code|coding|system design|microservice|kubernetes|docker|cloud|frontend|backend|compiler|memory leak)\b/i;
+const PEOPLE_PATTERN = /\b(motivat|team|conflict|feedback|colleague|manager|career|values|culture|stakeholder|leadership|disagree|failure|mistake|pressure|ownership|growth)\b/i;
+
+function normalizeText(text = "") {
+  return String(text).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function classifyGeneratedQuestion(text = "", interviewType = "mixed") {
+  const q = String(text);
+
+  if (interviewType === "hr" || interviewType === "behavioral") {
+    return interviewType === "hr" ? "hr" : "behavioral";
+  }
+  if (interviewType === "system_design") {
+    return /\b(implement|write (a|an)|function|algorithm|big-o|time complexity)\b/i.test(q)
+      ? "code"
+      : "system_design";
+  }
+  if (/\b(implement|write (a|an) (function|method)|algorithm|big-o|time complexity|code)\b/i.test(q)) return "code";
+  if (/\b(design|architect|scale|scalab|throughput|latency|microservice|system)\b/i.test(q)) return "system_design";
+  if (interviewType === "technical") return "theory";
+  if (PEOPLE_PATTERN.test(q) && !TECHNICAL_PATTERN.test(q)) return "hr";
+  return "theory";
+}
+
+function isQuestionAppropriate(text = "", interviewType = "mixed") {
+  const q = String(text);
+
+  if (interviewType === "hr" || interviewType === "behavioral") {
+    // HR and behavioral rounds must not drift into stack or coding trivia.
+    return !TECHNICAL_PATTERN.test(q) && !/\b(implement|algorithm|complexity|database|code)\b/i.test(q);
+  }
+
+  if (interviewType === "technical") {
+    // Drop pure people questions from a technical round; the intro already
+    // covers warm-up and the bank keeps the arc coherent.
+    return !(PEOPLE_PATTERN.test(q) && !TECHNICAL_PATTERN.test(q));
+  }
+
+  return true;
+}
+
+function mergeWithCurated(curated, generated, target, interviewType, codingQCount) {
+  const result = curated.slice(0, target);
+  const seen = new Set(result.map((q) => normalizeText(q.question).slice(0, 90)));
+
+  const quota = interviewType === "hr" || interviewType === "behavioral"
+    ? Math.ceil(target * 0.4)
+    : Math.ceil(target * 0.6);
+  let used = 0;
+
+  for (const candidate of generated) {
+    if (used >= quota) break;
+    const text = String(candidate.question || "").trim();
+    if (!text || text.length < 20) continue;
+    const key = normalizeText(text).slice(0, 90);
+    if (seen.has(key)) continue;
+
+    const questionType = classifyGeneratedQuestion(text, interviewType);
+    if (interviewType !== "mixed" && interviewType !== "technical" && questionType === "code" && interviewType !== "system_design") {
+      continue;
+    }
+
+    const replaceIdx = result.findIndex((q) => {
+      if (q.questionType !== questionType) return false;
+      if (questionType === "code" && interviewType === "technical") return false;
+      return true;
+    });
+    if (replaceIdx < 0) continue;
+
+    if (questionType === "code") {
+      const codeCount = result.filter((q) => q.questionType === "code").length;
+      if (codeCount >= Math.max(1, codingQCount || 1)) continue;
+    }
+
+    result[replaceIdx] = {
+      questionId: `qi_${used + 1}`,
+      question: text,
+      questionType,
+      difficulty: candidate.difficulty || result[replaceIdx].difficulty,
+      expectedAnswer: candidate.expectedAnswer || result[replaceIdx].expectedAnswer,
+      topic: candidate.topic || result[replaceIdx].topic,
+    };
+    seen.add(key);
+    used += 1;
+  }
+
+  return result.map((q, i) => ({ ...q, questionId: `q${i + 1}` }));
+}
+
+async function generateQuestionsFallback({
+  role,
+  count = 5,
+  techStack = [],
+  difficulty = "medium",
+  experienceLevel = "mid",
+  interviewType = "mixed",
+  resumeText = "",
+  setupAnswers = [],
+  codingQCount = 1,
+}) {
+  const { buildCuratedQuestions } = require("../config/questionBank");
+  const target = Math.max(2, Math.min(Number(count) || 5, 18));
+  const curated = buildCuratedQuestions({
+    role,
+    techStack,
+    resumeText,
+    count: target,
+    interviewType,
+    difficulty,
+    codingQCount,
+  });
+
+  // 1. Try Qwen 2.5 0.5B Local Microservice. The small on-device model is
+  // best used for a handful of role-specific variations; the curated bank
+  // guarantees the round's identity and the requested distribution.
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    const qwenCount = Math.min(target, 5);
     const resp = await fetch(`${LOCAL_AI_URL}/interview/generate-questions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role, count, techStack, difficulty, experienceLevel }),
-      signal: controller.signal
+      body: JSON.stringify({
+        role,
+        count: qwenCount,
+        techStack,
+        difficulty,
+        experienceLevel,
+        interviewType,
+        resumeText: String(resumeText || "").slice(0, 2000),
+        setupAnswers,
+      }),
+      signal: controller.signal,
     });
     clearTimeout(timeout);
     if (resp.ok) {
       const data = await resp.json();
-      if (data.success && Array.isArray(data.questions) && data.questions.length > 0) {
-        return data.questions;
+      const generated = Array.isArray(data.questions)
+        ? data.questions.filter((q) => q && q.question && isQuestionAppropriate(q.question, interviewType))
+        : [];
+      if (generated.length) {
+        console.log(`🤖 Qwen contributed ${generated.length} round-aware question(s); merging with curated ${interviewType} bank.`);
+        return mergeWithCurated(curated, generated, target, interviewType, codingQCount);
       }
     }
   } catch (err) {
-    // Local server offline or busy, fallback to curated bank
+    // Local server offline or busy; the curated round-specific bank is enough.
   }
 
-  // 2. Static Bank Fallback
-  const cat = getTemplateCategory(role);
-  const bank = [...(ROLE_TEMPLATES[cat] || []), ...ROLE_TEMPLATES.general];
-  const techNames = Array.isArray(techStack) && techStack.length ? techStack.join(", ") : role;
-
-  const result = [];
-  for (let i = 0; i < count; i++) {
-    const template = bank[i % bank.length];
-    const isTechSpecific = i === 0 && techStack.length > 0;
-
-    result.push({
-      questionId: `q${i + 1}`,
-      question: isTechSpecific
-        ? `Regarding your experience with ${techStack[0]}: ${template.question}`
-        : template.question,
-      questionType: template.questionType,
-      difficulty: template.difficulty,
-      expectedAnswer: template.expectedAnswer,
-      topic: template.topic,
-    });
-  }
-
-  return result;
+  // 2. Curated round-aware bank fallback
+  return curated;
 }
 
-async function evaluateAnswerFallback({ question, expectedAnswer = "", topic = "", userAnswer = "", code = "", role = "Software Engineer", techStack = [] }) {
+async function evaluateAnswerFallback({ question, questionType = "technical", expectedAnswer = "", topic = "", userAnswer = "", code = "", role = "Software Engineer", techStack = [] }) {
+  const isPeopleRound = questionType === "hr" || questionType === "behavioral";
   // 1. Try Local Qwen 2.5 0.5B Engine (sub-second CPU inference)
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
+    const timeout = setTimeout(() => controller.abort(), 12000);
     const resp = await fetch(`${LOCAL_AI_URL}/interview/evaluate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, expectedAnswer, topic, userAnswer, code, role, techStack }),
+      body: JSON.stringify({ question, questionType, expectedAnswer, topic, userAnswer, code, role, techStack }),
       signal: controller.signal
     });
     clearTimeout(timeout);
@@ -187,14 +295,29 @@ async function evaluateAnswerFallback({ question, expectedAnswer = "", topic = "
       const data = await resp.json();
       if (data.success && data.score) {
         console.log(`🤖 Answer evaluated with Local Qwen 2.5 0.5B (${data.latency_ms}ms)`);
+        let score = data.score;
+        let brutalFeedback = data.brutalFeedback;
+        if (isPeopleRound) {
+          const words = (userAnswer || "").trim().split(/\s+/).filter(Boolean).length;
+          if (words < 8) {
+            score = Math.min(score, 4.5);
+            brutalFeedback = "Answer was too brief to assess — a specific situation, your own actions, and the result are needed.";
+          } else if (words < 20) {
+            score = Math.min(score, 6.5);
+          }
+        }
         return {
-          score: data.score,
+          score,
           shortFeedback: data.shortFeedback,
-          brutalFeedback: data.brutalFeedback,
+          brutalFeedback,
           crossQuestion: data.crossQuestion,
-          strength: code ? "Clear implementation logic and structured code approach" : (data.shortFeedback || "Clear articulation of relevant technical details"),
+          strength: isPeopleRound
+            ? (data.shortFeedback || "Clear, relevant answer with a readable structure")
+            : (code ? "Clear implementation logic and structured code approach" : (data.shortFeedback || "Clear articulation of relevant technical details")),
           weakness: data.brutalFeedback,
-          idealAnswer: expectedAnswer || "A comprehensive answer covers operational scaling, race conditions, and production observability.",
+          idealAnswer: expectedAnswer || (isPeopleRound
+            ? "A strong answer tells a specific story: the situation, what you personally did, the outcome, and what you learned."
+            : "A comprehensive answer covers operational scaling, race conditions, and production observability."),
         };
       }
     }
@@ -217,36 +340,57 @@ async function evaluateAnswerFallback({ question, expectedAnswer = "", topic = "
   }
 
   const topicName = topic || (question ? question.slice(0, 45).trim() + "..." : "this topic");
-  const shortFeedback = code
-    ? `Code structure is cleanly outlined for ${topicName} and targets the core functional requirements.`
-    : (wordCount > 25
-      ? `Solid and clear answer addressing key concepts and practical tradeoffs in ${topicName}.`
-      : `Good starting point on ${topicName}, but could benefit from deeper technical detail and concrete examples.`);
+  const shortFeedback = isPeopleRound
+    ? (wordCount > 25
+      ? `Relevant answer with a clear point of view on ${topicName}.`
+      : `A starting point on ${topicName}, but the example needs more substance.`)
+    : (code
+      ? `Code structure is cleanly outlined for ${topicName} and targets the core functional requirements.`
+      : (wordCount > 25
+        ? `Solid and clear answer addressing key concepts and practical tradeoffs in ${topicName}.`
+        : `Good starting point on ${topicName}, but could benefit from deeper technical detail and concrete examples.`));
 
-  const brutalFeedback = code
-    ? `Consider testing edge cases such as empty inputs, boundary values, and optimal space complexity for ${topicName}.`
-    : (wordCount < 30
-      ? `Lacked depth on edge cases, scaling limitations, and architectural rationale for ${topicName}.`
-      : `Could be more structured using quantifiable metrics and trade-offs for ${topicName}.`);
+  const brutalFeedback = isPeopleRound
+    ? (wordCount < 30
+      ? "The answer stayed general. Add the situation, what you personally did, and the measurable result."
+      : "Could sharpen the outcome and what you changed afterwards.")
+    : (code
+      ? `Consider testing edge cases such as empty inputs, boundary values, and optimal space complexity for ${topicName}.`
+      : (wordCount < 30
+        ? `Lacked depth on edge cases, scaling limitations, and architectural rationale for ${topicName}.`
+        : `Could be more structured using quantifiable metrics and trade-offs for ${topicName}.`));
 
   return {
     score: Math.round(score * 10) / 10,
     shortFeedback,
     brutalFeedback,
-    strength: code ? `Strong code implementation and logical structure for ${topicName}` : `Clear communication and relevant grasp of ${topicName}`,
-    weakness: `Could delve deeper into production failure modes and trade-offs for ${topicName}`,
-    idealAnswer: expectedAnswer || "A comprehensive answer covers the underlying mechanism, operational complexity, edge cases, and architectural best practices.",
+    crossQuestion: isPeopleRound
+      ? "Can you make that concrete — what did you personally do, and what was the result?"
+      : (code
+        ? "What is the time complexity of your solution, and how would you optimize it?"
+        : `What trade-offs or failure modes would you consider for ${topicName}?`),
+    strength: isPeopleRound
+      ? `Clear communication and relevant evidence in ${topicName}`
+      : (code ? `Strong code implementation and logical structure for ${topicName}` : `Clear communication and relevant grasp of ${topicName}`),
+    weakness: isPeopleRound
+      ? `Could make the example more concrete with actions, numbers, and reflection for ${topicName}`
+      : `Could delve deeper into production failure modes and trade-offs for ${topicName}`,
+    idealAnswer: expectedAnswer || (isPeopleRound
+      ? "A strong answer covers the situation, your personal actions, the outcome, and what you took away from it."
+      : "A comprehensive answer covers the underlying mechanism, operational complexity, edge cases, and architectural best practices."),
   };
 }
 
 async function generateFollowupFallback({
   question,
+  questionType = "theory",
   userAnswer = "",
   code = "",
   role = "Software Engineer",
   techStack = [],
   pacing = null,
 }) {
+  const isPeopleRound = questionType === "hr" || questionType === "behavioral";
   const isShort = pacing?.targetFollowupSize === "short" || pacing?.urgency === "tight" || pacing?.urgency === "critical";
   const maxWords = pacing?.maxFollowupWords || (isShort ? 14 : 25);
 
@@ -259,6 +403,7 @@ async function generateFollowupFallback({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         question,
+        questionType,
         userAnswer,
         code,
         role,
@@ -281,6 +426,22 @@ async function generateFollowupFallback({
   } catch (err) {}
 
   // 2. Deterministic Fallback based on pacing and code context
+  if (isPeopleRound) {
+    const people = isShort
+      ? [
+          "In one sentence, what did you personally do there?",
+          "What was the single biggest thing you learned from that?",
+          "What would you do differently next time?",
+        ]
+      : [
+          "Can you make that concrete — what was the situation, what did you personally do, and what was the result?",
+          "What was the hardest part of that for you, and how did you handle it?",
+          "What feedback did you get afterwards, and what did you change?",
+          "How did you know your approach worked? What was the measurable outcome?",
+        ];
+    return people[Math.abs((userAnswer || "").length) % people.length];
+  }
+
   if (isShort) {
     if (code && code.trim().length > 10) {
       const shortCodeFollowups = [
@@ -316,6 +477,136 @@ async function generateFollowupFallback({
   ];
   const idx = Math.abs((userAnswer || "").length) % followups.length;
   return followups[idx];
+}
+
+function sanitizeFollowupText(raw = "", fallback = "") {
+  let text = String(raw || "")
+    .replace(/<\|im_end\|>/g, " ")
+    .replace(/^\s*(?:FOLLOWUP|CROSS_QUESTION)\s*:\s*/i, "")
+    .replace(/```[a-z]*/gi, " ")
+    .replace(/```/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, "")
+    .trim();
+
+  if (text && !/[?.!]$/.test(text)) text += "?";
+  return text || fallback || "";
+}
+
+/**
+ * Token-stream a local follow-up question. Deltas are coalesced so the WebSocket
+ * is not flooded by single-token frames, while sentence-final chunks flush
+ * immediately so the client can start speaking them.
+ */
+async function streamFollowupFallback(
+  { question, questionType = "theory", userAnswer = "", code = "", role = "Software Engineer", techStack = [], pacing = null },
+  onDelta
+) {
+  if (typeof onDelta !== "function") return null;
+
+  const isShort = pacing?.targetFollowupSize === "short" || pacing?.urgency === "tight" || pacing?.urgency === "critical";
+  const maxWords = pacing?.maxFollowupWords || (isShort ? 14 : 25);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+
+  let raw = "";
+  let pending = "";
+  let emitted = false;
+  let lastFlush = 0;
+
+  const flush = (force = false) => {
+    if (!pending) return;
+    const now = Date.now();
+    const ready =
+      force ||
+      now - lastFlush >= 55 ||
+      pending.length >= 140 ||
+      /[.!?…]\s*$/.test(pending);
+    if (!ready) return;
+    const chunk = pending;
+    pending = "";
+    lastFlush = now;
+    emitted = true;
+    try {
+      onDelta(chunk);
+    } catch {
+      /* client disconnected; keep draining */
+    }
+  };
+
+  try {
+    const resp = await fetch(`${LOCAL_AI_URL}/interview/cross-question`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question,
+        questionType,
+        userAnswer,
+        code,
+        role,
+        techStack,
+        urgency: pacing?.urgency || "normal",
+        targetSize: pacing?.targetFollowupSize || "standard",
+        maxWords,
+        stream: true,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!resp.ok || !resp.body) return null;
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let lineBuffer = "";
+    let serverQuestion = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      lineBuffer += decoder.decode(value, { stream: true });
+
+      let newline;
+      while ((newline = lineBuffer.indexOf("\n")) >= 0) {
+        const line = lineBuffer.slice(0, newline).trim();
+        lineBuffer = lineBuffer.slice(newline + 1);
+        if (!line.startsWith("data:")) continue;
+
+        const payloadText = line.slice(5).trim();
+        if (!payloadText) continue;
+
+        let event;
+        try {
+          event = JSON.parse(payloadText);
+        } catch {
+          continue;
+        }
+
+        if (event.delta) {
+          raw += event.delta;
+          pending += event.delta;
+          flush(false);
+        }
+        if (event.done && event.followupQuestion) {
+          serverQuestion = event.followupQuestion;
+        }
+      }
+    }
+
+    flush(true);
+    const text = sanitizeFollowupText(serverQuestion || raw, "");
+    console.log(
+      `⚡ Streamed cross-question via on-device AI (${emitted ? "deltas sent" : "no deltas"}, ${text.split(/\s+/).filter(Boolean).length} words)`
+    );
+    return { text, emitted };
+  } catch (err) {
+    flush(true);
+    const text = sanitizeFollowupText(raw, "");
+    if (text) return { text, emitted };
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function generateHintFallback({ question, code = "", role = "Software Engineer" }) {
@@ -403,97 +694,106 @@ function classifyCandidateIntent(userAnswer = "") {
   return { intent: "answer" };
 }
 
-async function generateFinalReportFallback({ role, techStack = [], questionsData = [] }) {
-  // 1. Try Local Qwen 2.5 0.5B Microservice
+function cleanNarrativeText(value, max = 600) {
+  return String(value || "")
+    .replace(/<\|im_end\|>/g, " ")
+    .replace(/^\s*(?:SUMMARY|STRENGTHS|WEAKNESSES|GAPS|ROADMAP|TOPICS|RECOMMENDATION)\s*:\s*/i, "")
+    .replace(/^\s*[-•*\d.)]+\s+/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+function cleanNarrativeList(value, { maxItems = 5, maxChars = 260 } = {}) {
+  const items = Array.isArray(value)
+    ? value
+    : String(value || "")
+        .split(/\n+/)
+        .map((line) => line.replace(/^\s*[-•*\d.)]+\s*/, "").trim());
+
+  const seen = new Set();
+  return items
+    .map((item) => cleanNarrativeText(item, maxChars))
+    .filter((item) => {
+      if (item.length < 12) return false;
+      if (/^(n\/a|none|no data|not available|<.*>)$/i.test(item)) return false;
+      const key = item.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, maxItems);
+}
+
+/**
+ * Ask the on-device model for the narrative sections of the final report.
+ * The full transcript (every question, answer, follow-up and code submission)
+ * is supplied. Quantitative scores are computed in reportService from real
+ * evaluations and are never delegated to the model.
+ */
+async function generateFinalReportFallback(context = {}) {
+  if (!context || context.mode !== "narrative" || !Array.isArray(context.questionsData)) {
+    return { usedFallback: true };
+  }
+
+  const controller = new AbortController();
+  // Runs in the background after the report is already usable, so the full
+  // dossier + 700-token narrative on CPU is allowed to take its time.
+  const timeout = setTimeout(() => controller.abort(), 180000);
+
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
     const resp = await fetch(`${LOCAL_AI_URL}/interview/generate-report`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role, techStack, questionsData }),
-      signal: controller.signal
+      body: JSON.stringify(context),
+      signal: controller.signal,
     });
-    if (resp.ok) {
-      const data = await resp.json();
-      if (data.success && data.report) {
-        const r = data.report;
-        const recStr = (r.hiringRecommendation || r.recommendation || "").toLowerCase();
-        let recommendation = "hire";
-        if (recStr.includes("strong hire") || recStr.includes("strong_hire")) recommendation = "strong_hire";
-        else if (recStr.includes("no hire") || recStr.includes("no_hire") || recStr.includes("strong no")) recommendation = "no_hire";
-        else if (recStr.includes("leaning") || recStr.includes("borderline")) recommendation = "borderline";
-        else if ((r.overallScore || 0) >= 8) recommendation = "strong_hire";
-        else if ((r.overallScore || 0) < 6) recommendation = "borderline";
+    clearTimeout(timeout);
 
-        return {
-          overallScore: r.overallScore || 7.5,
-          communicationScore: r.communicationScore || 7.5,
-          technicalScore: r.technicalScore || 7.5,
-          problemSolvingScore: r.problemSolvingScore || 7.5,
-          hrScore: r.hrScore || Math.min(10, Math.round(((r.communicationScore || 7.5) + 0.3) * 10) / 10),
-          codeQualityScore: r.codeQualityScore || (questionsData.some((q) => q.questionType === "code") ? 7.5 : null),
-          strengths: r.strengths && r.strengths.length ? r.strengths : ["Consistent problem-solving structure", "Clear articulation of technical concepts"],
-          weaknesses: r.weaknesses && r.weaknesses.length ? r.weaknesses : ["Can elaborate more proactively on distributed scale implications", "Deepen coverage of testing and observability edge cases"],
-          overallFeedback: r.overallFeedback || r.detailedFeedback || `Candidate demonstrated solid foundational competency in ${role} with practical familiarity across ${techStack.join(", ") || "core domain concepts"}.`,
-          recommendation,
-          improvementAreas: r.improvementAreas || r.recommendations || [
-            "Practice STAR-method framing for behavioral leadership answers",
-            "Explore distributed transaction patterns and asynchronous messaging"
-          ],
-          topicsToStudy: r.topicsToStudy || [
-            "Core Web Vitals & Runtime Performance",
-            "Distributed Caching & Concurrency Control",
-            "Event-Driven Architecture",
-            "Observability & Production Resiliency"
-          ],
-        };
-      }
+    if (!resp.ok) return { usedFallback: true };
+
+    const data = await resp.json();
+    if (!data.success) return { usedFallback: true };
+
+    const narrative = data.narrative || {};
+    const summary = cleanNarrativeText(narrative.summary, 1800);
+    const strengths = cleanNarrativeList(narrative.strengths, { maxItems: 5 });
+    const weaknesses = cleanNarrativeList(narrative.weaknesses, { maxItems: 5 });
+    const improvementAreas = cleanNarrativeList(narrative.improvementAreas, { maxItems: 5, maxChars: 320 });
+    const topicsToStudy = cleanNarrativeList(narrative.topicsToStudy, { maxItems: 6, maxChars: 80 });
+
+    // Guard against truncated or copied placeholder output: a usable narrative
+    // must at least contain a real paragraph and one strength or gap.
+    if (summary.length < 120 || strengths.length + weaknesses.length < 2) {
+      return { usedFallback: true, engine: data.engine };
     }
+
+    console.log(
+      `🤖 Detailed report narrative generated with Local Qwen 2.5 0.5B (${data.latency_ms}ms)`
+    );
+
+    return {
+      engine: data.engine || "qwen2.5-0.5b-local",
+      summary,
+      strengths,
+      weaknesses,
+      improvementAreas,
+      topicsToStudy,
+      usedFallback: false,
+    };
   } catch (err) {
-    // Local server offline or busy, use static computation
+    return { usedFallback: true };
+  } finally {
+    clearTimeout(timeout);
   }
-
-  // 2. Static Math Fallback
-  const scores = questionsData.map((q) => q.score || 7.5);
-  const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 8;
-  const rounded = Math.round(avg * 10) / 10;
-
-  return {
-    overallScore: rounded,
-    communicationScore: Math.min(10, Math.round((rounded + 0.3) * 10) / 10),
-    technicalScore: rounded,
-    problemSolvingScore: Math.max(6, Math.round((rounded - 0.2) * 10) / 10),
-    hrScore: 8.5,
-    codeQualityScore: questionsData.some((q) => q.questionType === "code") ? 8.0 : null,
-    overallFeedback: `Candidate demonstrated strong foundational competency in ${role} with practical familiarity across ${techStack.join(", ") || "core domain concepts"}. Responses showed good structured thinking with clear potential for senior engineering workflows.`,
-    strengths: [
-      "Consistent problem-solving structure",
-      "Clear articulation of technical concepts",
-      "Pragmatic approach to trade-offs",
-    ],
-    weaknesses: [
-      "Can elaborate more proactively on distributed scale implications",
-      "Deepen coverage of testing and observability edge cases",
-    ],
-    recommendation: rounded >= 7.5 ? "hire" : "borderline",
-    improvementAreas: [
-      "Practice STAR-method framing for behavioral leadership answers",
-      "Explore distributed transaction patterns and asynchronous messaging",
-    ],
-    topicsToStudy: [
-      "Core Web Vitals & Runtime Performance",
-      "Distributed Caching & Concurrency Control",
-      "Event-Driven Architecture",
-      "Observability & Production Resiliency",
-    ],
-  };
 }
 
 module.exports = {
   generateQuestionsFallback,
   evaluateAnswerFallback,
   generateFollowupFallback,
+  streamFollowupFallback,
+  sanitizeFollowupText,
   generateHintFallback,
   clarifyQuestionFallback,
   classifyCandidateIntent,

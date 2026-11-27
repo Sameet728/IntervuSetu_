@@ -131,12 +131,32 @@ const createInterview = async (req, res, next) => {
       templateId, // optional — if joining org interview
       aiEngine: reqAiEngine,
       groqApiKey: reqGroqApiKey,
+      resumeText = "",
+      resumeProfile = null,
+      setupAnswers = [],
     } = req.body;
 
     // Fetch user preferences for default AI engine & Groq key
     const currentUser = await User.findById(req.user.id).select("preferredAIEngine groqApiKey").lean();
     const activeAiEngine = reqAiEngine || currentUser?.preferredAIEngine || (process.env.GROQ_API_KEY ? "groq" : "qwen_local");
     const activeGroqApiKey = reqGroqApiKey || currentUser?.groqApiKey || process.env.GROQ_API_KEY || null;
+
+    // Applied-for context is kept on the interview itself: the report must be
+    // able to show what was applied for even if the profile changes later.
+    const appliedResumeText = String(resumeText || "").slice(0, 5000).trim();
+    const appliedResumeProfile =
+      resumeProfile && typeof resumeProfile === "object" && !Array.isArray(resumeProfile)
+        ? resumeProfile
+        : null;
+    const safeSetupAnswers = Array.isArray(setupAnswers)
+      ? setupAnswers
+          .slice(0, 3)
+          .map((item) => ({
+            question: String(item?.question || "").slice(0, 240),
+            answer: String(item?.answer || "").slice(0, 300),
+          }))
+          .filter((item) => item.answer.trim())
+      : [];
 
     // ─── Template-based interview (org join flow) ─────────────────────
     if (templateId) {
@@ -178,8 +198,12 @@ const createInterview = async (req, res, next) => {
         organizationId: template.organizationId,
         attemptNumber: existingAttempts + 1,
         role: template.role,
+        jobTitle: template.title || "",
         experienceLevel: "mid",
         techStack: template.techStack,
+        resumeText: appliedResumeText,
+        resumeProfile: appliedResumeProfile,
+        setupAnswers: safeSetupAnswers,
         questions: orderedQuestions.map((q) => ({ ...q, status: "pending", answers: [] })),
         totalQuestions: orderedQuestions.length,
         interviewType: template.interviewType,
@@ -216,39 +240,50 @@ const createInterview = async (req, res, next) => {
     }
 
     // ─── Solo interview (original flow) ──────────────────────────────
-    const parsedTechStack = Array.isArray(techStack)
-      ? techStack
-      : techStack.split(",").map((t) => t.trim());
+    const parsedTechStack = (Array.isArray(techStack) ? techStack : String(techStack || "").split(","))
+      .map((t) => String(t).trim())
+      .filter(Boolean)
+      .slice(0, 15);
 
-    // ─── Auto-compute question count from duration + difficulty ─────────
-    //   Duration guidance: ~4-5 min per question (incl. follow-ups)
-    //   Difficulty modifier: hard = more depth = fewer questions
+    // ─── Question count ─────────────────────────────────────────────────
+    // The client shows and sends an explicit count; respect it. Fall back to
+    // a duration-based estimate only when no count was supplied at all.
     const durationMins = Math.max(10, Math.min(120, Number(targetDuration) || 45));
+    const requestedCount = Number(questionCount);
     let computedCount;
-    if (questionCount && questionCount !== 8) {
-      // User explicitly set a count — respect it
-      computedCount = Math.min(Math.max(questionCount, 3), 20);
+    if (Number.isFinite(requestedCount) && requestedCount >= 3) {
+      computedCount = Math.min(Math.max(requestedCount, 3), 20);
     } else {
-      // Auto-calculate from duration
       const minutesPerQ = difficulty === "hard" ? 6 : difficulty === "easy" ? 3.5 : 5;
-      computedCount = Math.round(durationMins / minutesPerQ);
-      computedCount = Math.min(Math.max(computedCount, 3), 15);
+      computedCount = Math.min(Math.max(Math.round(durationMins / minutesPerQ), 3), 15);
     }
 
-    // ─── Determine coding question count (1 for <30min, 2 for ≥30min) ──
-    const codingQCount = interviewType !== "hr" && interviewType !== "behavioral"
-      ? (durationMins >= 30 ? 2 : 1)
-      : 0;
+    // ─── Determine coding question count ───────────────────────────────
+    // People rounds never get coding. System design gets at most one.
+    const codingQCount =
+      interviewType === "hr" || interviewType === "behavioral"
+        ? 0
+        : interviewType === "system_design"
+          ? (durationMins >= 30 ? 1 : 0)
+          : (durationMins >= 30 ? 2 : 1);
+
+    const resumeSkills = Array.isArray(resumeProfile?.skills)
+      ? resumeProfile.skills.map((skill) => String(skill).trim()).filter(Boolean).slice(0, 8)
+      : [];
+    const peopleRound = interviewType === "hr" || interviewType === "behavioral";
+    const effectiveTechStack = peopleRound ? [] : (parsedTechStack.length ? parsedTechStack : resumeSkills);
 
     // Generate questions via Groq or Local Qwen
     const generatedQuestions = await generateQuestions({
       role,
       experienceLevel,
-      techStack: parsedTechStack,
+      techStack: effectiveTechStack,
       count: computedCount,
       interviewType,
       difficulty,
       codingQCount,
+      resumeText: String(resumeText || "").slice(0, 5000),
+      setupAnswers: safeSetupAnswers,
       aiEngine: activeAiEngine,
       groqApiKey: activeGroqApiKey,
     });
@@ -262,7 +297,10 @@ const createInterview = async (req, res, next) => {
       userId: req.user.id,
       role,
       experienceLevel,
-      techStack: parsedTechStack,
+      techStack: effectiveTechStack,
+      resumeText: appliedResumeText,
+      resumeProfile: appliedResumeProfile,
+      setupAnswers: safeSetupAnswers,
       questions: orderedQuestions,
       totalQuestions: orderedQuestions.length,
       interviewType,
@@ -548,6 +586,7 @@ const startPrebuiltInterview = async (req, res, next) => {
     const interview = await Interview.create({
       userId,
       role: template.role,
+      jobTitle: template.title || "",
       experienceLevel: template.experienceLevel,
       techStack: template.techStack,
       questions: orderedQuestions.map((q) => ({

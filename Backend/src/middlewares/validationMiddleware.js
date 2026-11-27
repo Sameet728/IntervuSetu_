@@ -27,7 +27,19 @@ const createInterviewValidation = [
     .isIn(["fresher", "junior", "mid", "senior", "lead"])
     .withMessage("Experience level must be: fresher, junior, mid, senior, or lead"),
   body("techStack")
-    .notEmpty().withMessage("Tech stack is required"),
+    .optional({ nullable: true, checkFalsy: true })
+    .custom((val) => {
+      const items = Array.isArray(val) ? val : String(val || "").split(",");
+      if (items.length > 15) throw new Error("Tech stack can include at most 15 items");
+      return true;
+    }),
+  body("resumeText")
+    .optional({ nullable: true, checkFalsy: true })
+    .isString().withMessage("Resume text must be a string")
+    .isLength({ max: 12000 }).withMessage("Resume text is too long"),
+  body("setupAnswers")
+    .optional({ nullable: true })
+    .isArray({ max: 3 }).withMessage("At most 3 calibration answers are allowed"),
   body("questionCount")
     .optional({ nullable: true, checkFalsy: true })
     .custom((val) => {

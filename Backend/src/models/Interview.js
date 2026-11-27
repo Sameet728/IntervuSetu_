@@ -61,7 +61,7 @@ const transcriptEntrySchema = new mongoose.Schema(
     timestamp: { type: Date, default: Date.now },
     entryType: {
       type: String,
-      enum: ["greeting", "question", "answer", "followup", "evaluation", "closing", "skip", "repeat"],
+      enum: ["greeting", "question", "answer", "followup", "evaluation", "closing", "skip", "repeat", "hint", "clarification", "proctoring"],
       default: "answer",
     },
   },
@@ -72,7 +72,16 @@ const proctoringViolationSchema = new mongoose.Schema(
   {
     type: {
       type: String,
-      enum: ["no_face", "multiple_faces", "fullscreen_exit", "tab_switch", "focus_lost"],
+      enum: [
+        "no_face",
+        "multiple_faces",
+        "looking_away",
+        "too_far",
+        "camera_disabled",
+        "fullscreen_exit",
+        "tab_switch",
+        "focus_lost",
+      ],
       required: true,
     },
     timestamp: { type: Date, default: Date.now },
@@ -147,6 +156,19 @@ const interviewSchema = new mongoose.Schema(
     longTermSummary: { type: String, default: "" },
     shortTermMemory: { type: mongoose.Schema.Types.Mixed, default: [] },
 
+    // What the candidate applied for — captured at creation so the final
+    // report can reason about role fit instead of only question scores.
+    jobTitle: { type: String, default: "" },
+    resumeText: { type: String, default: "" },
+    resumeProfile: { type: mongoose.Schema.Types.Mixed, default: null },
+    setupAnswers: [
+      {
+        _id: false,
+        question: { type: String, default: "" },
+        answer: { type: String, default: "" },
+      },
+    ],
+
     // Timing
     startedAt: { type: Date },
     completedAt: { type: Date },
@@ -156,6 +178,7 @@ const interviewSchema = new mongoose.Schema(
     violations: [proctoringViolationSchema],
     violationCount: { type: Number, default: 0 },
     autoSubmitted: { type: Boolean, default: false },
+    autoSubmitReason: { type: String, default: "" },
 
     // Status
     status: {

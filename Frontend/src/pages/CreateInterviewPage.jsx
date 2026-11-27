@@ -2,15 +2,19 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../components/layout/Navbar'
 import { Badge, Button, Card, Input, Tabs } from '../components/ui/index'
-import { createInterview, getPrebuiltInterviews, startPrebuiltInterview } from '../api/interviewAPI'
+import {
+  createInterview, getPrebuiltInterviews, startPrebuiltInterview, getSetupQuestions,
+} from '../api/interviewAPI'
 import toast from 'react-hot-toast'
 import {
   Plus, X, Sparkles, Code2, Brain, Users, Layers, Zap, Clock,
   CheckCircle2, ArrowRight, Cpu, Check, ListChecks, SlidersHorizontal, Play,
-  Server, Binary, Gauge, Lock, Timer, Terminal, Wand2, Circle,
+  Server, Binary, Gauge, Lock, Timer, Terminal, Wand2, Circle, FileText,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import UpgradeModal from '../components/ui/UpgradeModal'
+import ResumeUpload from '../components/interview/ResumeUpload'
+import CalibrationModal from '../components/interview/CalibrationModal'
 import { usePageEnter } from '../motion/hooks'
 
 const EXPERIENCE_LEVELS = [
@@ -139,6 +143,19 @@ const TRACK_META = {
 
 const DEFAULT_TRACK = { Icon: Sparkles, wrap: 'bg-accent-soft text-accent', glow: 'from-accent/[0.16]' }
 
+const PEOPLE_ROUNDS = new Set(['hr', 'behavioral'])
+const STACK_REQUIRED = new Set(['technical', 'mixed'])
+
+function levelFromYears(years) {
+  const n = Number(years)
+  if (!Number.isFinite(n) || n < 0) return null
+  if (n < 1) return 'fresher'
+  if (n < 3) return 'junior'
+  if (n < 5) return 'mid'
+  if (n < 8) return 'senior'
+  return 'lead'
+}
+
 const tileClass = (active) => [
   'rounded-xl border p-3 text-left transition-all duration-fast ease-out',
   active
@@ -255,7 +272,11 @@ export default function CreateInterviewPage() {
   })
   const [techInput,  setTechInput]  = useState('')
   const [techStack,  setTechStack]  = useState([])
+  const [resume,     setResume]     = useState(null)
   const [loading,    setLoading]    = useState(false)
+  const [preparing,  setPreparing]  = useState(false)
+  const [setupQuestions, setSetupQuestions] = useState([])
+  const [calibrationOpen, setCalibrationOpen] = useState(false)
   const [errors,     setErrors]     = useState({})
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
 
@@ -287,11 +308,63 @@ export default function CreateInterviewPage() {
     if (found) set('questionCount', isFree ? Math.min(found.qs, 5) : found.qs)
   }
 
+  const usesTechStack = !PEOPLE_ROUNDS.has(form.interviewType)
+  const stackRequired = STACK_REQUIRED.has(form.interviewType)
+
   const validate = () => {
     const e = {}
-    if (!form.role.trim())    e.role      = 'Role is required'
-    if (techStack.length < 1) e.techStack = 'Add at least one technology'
+    if (!form.role.trim()) e.role = 'Role is required'
+    if (stackRequired && techStack.length < 1) e.techStack = 'Add at least one technology for this round'
     return e
+  }
+
+  const handleResume = (data) => {
+    setResume(data)
+    if (!data?.profile) return
+    const profile = data.profile
+    const suggestedRole = (profile.role || profile.headline || '').trim()
+    const level = levelFromYears(profile.yearsExperience)
+
+    setForm((prev) => ({
+      ...prev,
+      role: prev.role.trim() ? prev.role : suggestedRole,
+      experienceLevel: level || prev.experienceLevel,
+    }))
+
+    if (Array.isArray(profile.skills) && profile.skills.length) {
+      setTechStack((prev) => [...new Set([...prev, ...profile.skills.slice(0, 8)])].slice(0, 10))
+    }
+    toast.success('CV parsed — role, level and stack prefilled.')
+  }
+
+  const buildPayload = (setupAnswers = []) => ({
+    ...form,
+    techStack: usesTechStack ? techStack : [],
+    resumeText: resume?.text || '',
+    resumeProfile: resume?.profile || null,
+    setupAnswers,
+  })
+
+  const createNow = async (setupAnswers = []) => {
+    setLoading(true)
+    try {
+      const res = await createInterview(buildPayload(setupAnswers))
+      const total = res.data.data.totalQuestions
+      toast.success(
+        `${total} ${activeType.label.toLowerCase()} question${total === 1 ? '' : 's'} ready via ${
+          form.aiEngine === 'groq' ? 'Groq' : 'Local Qwen'
+        }!`
+      )
+      navigate(`/interview/${res.data.data.interviewId}/room`)
+    } catch (err) {
+      if (err.response?.data?.requiresUpgrade) {
+        setShowUpgradeModal(true)
+      } else {
+        toast.error(err.response?.data?.message || 'Failed to create interview')
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleStartPrebuilt = async (prebuiltId) => {
@@ -301,7 +374,11 @@ export default function CreateInterviewPage() {
       toast.success('Ready-made interview loaded instantly!')
       navigate(`/interview/${res.data.data.interviewId}/room`)
     } catch (err) {
-      toast.error('Failed to start ready-made interview')
+      if (err.response?.data?.requiresUpgrade) {
+        setShowUpgradeModal(true)
+      } else {
+        toast.error(err.response?.data?.message || 'Failed to start ready-made interview')
+      }
     } finally {
       setStartingPrebuiltId(null)
     }
@@ -311,18 +388,34 @@ export default function CreateInterviewPage() {
     e.preventDefault()
     const errs = validate()
     if (Object.keys(errs).length) { setErrors(errs); return }
-    setLoading(true)
+
+    setPreparing(true)
     try {
-      const res = await createInterview({ ...form, techStack, aiEngine: form.aiEngine })
-      toast.success(`${res.data.data.totalQuestions} questions generated via ${form.aiEngine === 'groq' ? 'Groq' : 'Local Qwen'}!`)
-      navigate(`/interview/${res.data.data.interviewId}/room`)
-    } catch (err) {
-      if (err.response?.data?.requiresUpgrade) {
-         setShowUpgradeModal(true)
-      } else {
-         toast.error(err.response?.data?.message || 'Failed to create interview')
+      const res = await getSetupQuestions(buildPayload([]))
+      const questions = res.data?.data?.questions || []
+      if (questions.length) {
+        setSetupQuestions(questions)
+        setCalibrationOpen(true)
+        return
       }
-    } finally { setLoading(false) }
+    } catch {
+      // Calibration is optional; never block generation if it fails.
+    } finally {
+      setPreparing(false)
+    }
+    createNow([])
+  }
+
+  const confirmCalibration = (answers) => {
+    setCalibrationOpen(false)
+    setSetupQuestions([])
+    createNow(answers)
+  }
+
+  const skipCalibration = () => {
+    setCalibrationOpen(false)
+    setSetupQuestions([])
+    createNow([])
   }
 
   const activeType = INTERVIEW_TYPES.find(t => t.value === form.interviewType) || INTERVIEW_TYPES[4]
@@ -330,7 +423,11 @@ export default function CreateInterviewPage() {
   const activeDiff  = DIFFICULTIES.find(d => d.value === form.difficulty) || DIFFICULTIES[1]
   const TypeIcon = activeType.icon
   const isGroq = form.aiEngine === 'groq'
-  const ready = !!form.role.trim() && techStack.length > 0
+  const ready = !!form.role.trim() && (!stackRequired || techStack.length > 0)
+  const busy = loading || preparing
+  const techStepIndex = usesTechStack ? '04' : null
+  const diffStepIndex = usesTechStack ? '05' : '04'
+  const engineStepIndex = usesTechStack ? '06' : '05'
 
   return (
     <div ref={root} className="page-shell">
@@ -356,18 +453,18 @@ export default function CreateInterviewPage() {
                 Start an <span className="gradient-text">interview</span>
               </h1>
               <p className="t-body mt-2.5 max-w-xl text-pretty">
-                Jump straight into a curated track, or build a round that adapts to your
-                stack and experience. The room opens with a checklist before the timer starts.
+                Jump straight into a curated track, or build a round that asks the right kind of
+                question for that round. Upload a CV to prefill your details, then start.
               </p>
 
               <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-2xs text-subtle">
                 <li className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-3.5 w-3.5 text-success-500" aria-hidden />
-                  Questions anchored to your stack
+                  Round-specific questions, not one generic set
                 </li>
                 <li className="inline-flex items-center gap-1.5">
-                  <Zap className="h-3.5 w-3.5 text-accent" aria-hidden />
-                  Groq or on-device Qwen
+                  <FileText className="h-3.5 w-3.5 text-accent" aria-hidden />
+                  Optional CV upload with local parsing
                 </li>
                 <li className="inline-flex items-center gap-1.5">
                   <Timer className="h-3.5 w-3.5 text-faint" aria-hidden />
@@ -403,7 +500,7 @@ export default function CreateInterviewPage() {
             ]}
           />
           <p className="hidden pb-0.5 text-2xs text-subtle sm:block">
-            {activeTab === 'ready-made' ? 'Curated question sets, no generation wait' : 'Generated for your exact role and stack'}
+            {activeTab === 'ready-made' ? 'Curated question sets, no generation wait' : 'Generated for your round, role and level'}
           </p>
         </div>
 
@@ -439,7 +536,7 @@ export default function CreateInterviewPage() {
                 <div>
                   <p className="text-sm font-medium text-ink">Need a different role or stack?</p>
                   <p className="t-sm mt-0.5">
-                    Build a custom round — the generator anchors every question to your tech and level.
+                    Build a custom round — the generator matches every question to your round, stack and level.
                   </p>
                 </div>
               </div>
@@ -470,7 +567,7 @@ export default function CreateInterviewPage() {
               <Step
                 index="01"
                 title="Interview type"
-                description="Sets the balance of coding, concept and behavioural questions."
+                description="Each round asks a different kind of question — HR and behavioural rounds skip the tech stack entirely."
               >
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5" role="group" aria-label="Interview type">
                   {INTERVIEW_TYPES.map((t, i) => {
@@ -481,7 +578,10 @@ export default function CreateInterviewPage() {
                         key={t.value}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => set('interviewType', t.value)}
+                        onClick={() => {
+                          set('interviewType', t.value)
+                          setErrors(p => ({ ...p, techStack: '' }))
+                        }}
                         className={`${tileClass(active)} ${i === 4 ? 'col-span-2 sm:col-span-1' : ''}`}
                       >
                         <span className="flex items-center justify-between gap-1">
@@ -547,13 +647,27 @@ export default function CreateInterviewPage() {
                 </div>
               </Step>
 
-              {/* 03 — Tech stack */}
+              {/* 03 — Resume */}
               <Step
                 index="03"
-                title="Tech stack"
-                description="The generator anchors questions to these technologies."
-                action={<span className="num text-2xs text-subtle">{techStack.length}/10</span>}
+                title="Resume"
+                description="Optional — upload a CV to prefill your role, level and stack. Text extraction runs first; scans use OCR."
+                action={<Badge color={resume ? 'success' : 'default'}>{resume ? 'Parsed' : 'Optional'}</Badge>}
               >
+                <ResumeUpload value={resume} onChange={handleResume} disabled={busy} />
+              </Step>
+
+              {usesTechStack && (
+                <Step
+                  index={techStepIndex}
+                  title="Tech stack"
+                  description={
+                    stackRequired
+                      ? 'The generator anchors questions to these technologies.'
+                      : 'Optional for a design round — add technologies if you want the scenarios grounded in them.'
+                  }
+                  action={<span className="num text-2xs text-subtle">{techStack.length}/10</span>}
+                >
                 <div className="space-y-3">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                     <div className="min-w-0 flex-1">
@@ -606,24 +720,38 @@ export default function CreateInterviewPage() {
                     </div>
                   </div>
                 </div>
-              </Step>
+                </Step>
+              )}
 
-              {/* 04 — Difficulty & length */}
-              <Step index="04" title="Difficulty & length" description="How hard, how long, and how many questions.">
+              {/* 04/05 — Difficulty & length */}
+              <Step index={diffStepIndex} title="Difficulty & length" description="How hard, how long, and how many questions.">
                 <div className="space-y-5">
+                  {!usesTechStack && (
+                    <p className="flex items-start gap-2 rounded-lg border border-ai/25 bg-ai-soft/50 px-3 py-2.5 text-2xs text-muted">
+                      <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ai" aria-hidden />
+                      <span>
+                        This is a people round — no tech stack is requested or used. Questions focus on motivation,
+                        values, collaboration and real examples from your experience.
+                      </span>
+                    </p>
+                  )}
                   <div>
                     <p className="field-label" id="diff-label">Difficulty</p>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-labelledby="diff-label">
                       {DIFFICULTIES.map((d) => {
                         const active = form.difficulty === d.value
+                        const locked = isFree && (d.value === 'hard' || d.value === 'adaptive')
                         return (
                           <button
                             key={d.value}
                             type="button"
                             aria-pressed={active}
-                            onClick={() => set('difficulty', d.value)}
-                            className={tileClass(active)}
+                            onClick={() => locked ? setShowUpgradeModal(true) : set('difficulty', d.value)}
+                            className={`${tileClass(active)} relative`}
                           >
+                            {locked && (
+                              <Lock className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-warning-500" aria-hidden />
+                            )}
                             <span className="flex gap-1" aria-hidden>
                               {[1, 2, 3, 4].map(n => (
                                 <span
@@ -635,7 +763,7 @@ export default function CreateInterviewPage() {
                               ))}
                             </span>
                             <span className="mt-2 block text-sm font-semibold text-ink">{d.label}</span>
-                            <span className="mt-0.5 block text-2xs text-subtle">{d.desc}</span>
+                            <span className="mt-0.5 block text-2xs text-subtle">{locked ? 'Pro plan' : d.desc}</span>
                           </button>
                         )
                       })}
@@ -686,8 +814,8 @@ export default function CreateInterviewPage() {
                 </div>
               </Step>
 
-              {/* 05 — Engine */}
-              <Step index="05" title="Question & report model" description="Follow-up turns always run on-device; this sets the generated set and final synthesis.">
+              {/* 05/06 — Engine */}
+              <Step index={engineStepIndex} title="Question & report model" description="Follow-up turns always run on-device; this sets the generated set and final synthesis.">
                 <div className="grid gap-2.5 sm:grid-cols-2" role="group" aria-label="Question generator model">
                   {[
                     { value: 'groq', name: 'Groq cloud', sub: 'Llama 3.3 70B', note: 'Fastest reasoning and the most tailored question set.', Icon: Zap, badge: 'Fastest' },
@@ -775,12 +903,19 @@ export default function CreateInterviewPage() {
 
                   <div>
                     <p className="eyebrow mb-1.5">Tech stack</p>
-                    {techStack.length > 0 ? (
+                    {!usesTechStack ? (
+                      <p className="flex items-start gap-1.5 text-2xs text-subtle">
+                        <Users className="mt-0.5 h-3 w-3 shrink-0 text-ai" aria-hidden />
+                        Not used in an {activeType.label.toLowerCase()} round.
+                      </p>
+                    ) : techStack.length > 0 ? (
                       <ul className="flex flex-wrap gap-1">
                         {techStack.map(tag => <li key={tag} className="chip text-2xs">{tag}</li>)}
                       </ul>
                     ) : (
-                      <p className="text-2xs text-subtle">Add at least one technology.</p>
+                      <p className="text-2xs text-subtle">
+                        {stackRequired ? 'Add at least one technology.' : 'Optional — no stack added.'}
+                      </p>
                     )}
                   </div>
 
@@ -790,13 +925,27 @@ export default function CreateInterviewPage() {
                         {form.role.trim() ? <CheckCircle2 className="h-3.5 w-3.5 text-success-500" aria-hidden /> : <Circle className="h-3.5 w-3.5 text-faint" aria-hidden />}
                         Role {form.role.trim() ? 'set' : 'needed'}
                       </li>
-                      <li className={`flex items-center gap-2 ${techStack.length ? 'text-muted' : 'text-subtle'}`}>
-                        {techStack.length ? <CheckCircle2 className="h-3.5 w-3.5 text-success-500" aria-hidden /> : <Circle className="h-3.5 w-3.5 text-faint" aria-hidden />}
-                        Stack {techStack.length ? `set (${techStack.length})` : 'needed'}
+                      <li className={`flex items-center gap-2 ${stackRequired && !techStack.length ? 'text-subtle' : 'text-muted'}`}>
+                        {!stackRequired && !techStack.length
+                          ? <CheckCircle2 className="h-3.5 w-3.5 text-success-500" aria-hidden />
+                          : techStack.length
+                            ? <CheckCircle2 className="h-3.5 w-3.5 text-success-500" aria-hidden />
+                            : <Circle className="h-3.5 w-3.5 text-faint" aria-hidden />}
+                        {!usesTechStack
+                          ? 'Stack not required'
+                          : techStack.length
+                            ? `Stack set (${techStack.length})`
+                            : stackRequired ? 'Stack needed' : 'Stack optional'}
                       </li>
                       <li className="flex items-center gap-2 text-muted">
                         <CheckCircle2 className="h-3.5 w-3.5 text-success-500" aria-hidden />
                         {form.targetDuration} min · {form.questionCount} questions
+                      </li>
+                      <li className={`flex items-center gap-2 ${resume ? 'text-muted' : 'text-subtle'}`}>
+                        {resume
+                          ? <CheckCircle2 className="h-3.5 w-3.5 text-success-500" aria-hidden />
+                          : <Circle className="h-3.5 w-3.5 text-faint" aria-hidden />}
+                        {resume ? 'CV parsed' : 'CV optional'}
                       </li>
                     </ul>
                   </div>
@@ -807,13 +956,13 @@ export default function CreateInterviewPage() {
                       form="custom-interview-form"
                       size="lg"
                       block
-                      loading={loading}
-                      icon={loading ? null : <SlidersHorizontal className="h-4 w-4" aria-hidden />}
+                      loading={busy}
+                      icon={busy ? null : <SlidersHorizontal className="h-4 w-4" aria-hidden />}
                     >
-                      {loading ? 'Generating…' : 'Generate & start'}
+                      {preparing ? 'Preparing…' : loading ? 'Generating…' : 'Generate & start'}
                     </Button>
                     <p className="text-center text-2xs text-subtle">
-                      Review the room checklist before the timer starts.
+                      A short calibration step comes next when the AI has questions.
                     </p>
                   </div>
                 </div>
@@ -835,6 +984,14 @@ export default function CreateInterviewPage() {
           <UpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} />
         )}
 
+        <CalibrationModal
+          open={calibrationOpen}
+          onClose={() => setCalibrationOpen(false)}
+          onSkip={skipCalibration}
+          questions={setupQuestions}
+          onConfirm={confirmCalibration}
+          loading={loading}
+        />
       </main>
     </div>
   )

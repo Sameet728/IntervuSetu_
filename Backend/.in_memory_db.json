@@ -419,6 +419,736 @@
       "completedAt": "2026-10-21T08:15:08.979Z",
       "totalTimeTaken": 437,
       "reportId": "6ad8749700def558d12e1468"
+    },
+    {
+      "userId": "6b09cd2100a652327b7b8128",
+      "role": "Product Manager",
+      "experienceLevel": "mid",
+      "techStack": [],
+      "resumeText": "E2E Candidate\nProduct Manager\n4 years of experience leading cross-functional teams, roadmaps, and agile delivery.",
+      "resumeProfile": {
+        "name": "Product Manager",
+        "headline": "Product Manager",
+        "role": "Product Manager",
+        "email": "",
+        "phone": "",
+        "location": "",
+        "linkedin": "",
+        "yearsExperience": 4,
+        "skills": [
+          "Agile"
+        ],
+        "education": [],
+        "experience": [],
+        "projects": [],
+        "summary": "Product Manager with about 4 years of experience. Works with Agile",
+        "source": "local-parser"
+      },
+      "setupAnswers": [],
+      "questions": [
+        {
+          "answers": [
+            {
+              "type": "main",
+              "answer": "Hi, I am an experienced product manager who enjoys collaborating with engineers and users to ship impactful software.",
+              "code": null,
+              "score": 8,
+              "timestamp": "2026-11-27T18:34:22.514Z"
+            }
+          ],
+          "status": "completed",
+          "followupCount": 0,
+          "questionId": "q_intro",
+          "question": "Hello E2E! Really glad you're here. We've got a good session planned for you today. Let's start easy — can you just walk me through who you are and what you've been working on recently?",
+          "questionType": "hr",
+          "difficulty": "easy",
+          "expectedAnswer": "Clear articulation of background, relevant experience, projects, and role alignment.",
+          "topic": "Self Introduction",
+          "score": 8,
+          "feedback": "Great introduction! Communicated background, technical projects, and career focus clearly. Try to highlight specific impactful projects and technologies in future introductions.",
+          "idealAnswer": "A great self-introduction outlines education/background, core technical stack, recent project highlights, and motivation for the role.",
+          "strengths": [
+            "Confident communication and clear overview of technical background"
+          ],
+          "weaknesses": [
+            "Could highlight key metrics or architectural highlights"
+          ],
+          "completedAt": "2026-11-27T18:34:22.514Z",
+          "timeTaken": 0
+        },
+        {
+          "answers": [],
+          "status": "skipped",
+          "followupCount": 0,
+          "questionId": "q1",
+          "question": "What motivated you to pursue a product management career, and what keeps you engaged in this role?",
+          "questionType": "hr",
+          "difficulty": "easy",
+          "expectedAnswer": "- Clear personal passion for building products\n- Alignment with solving user problems\n- Desire for cross‑functional impact\n- Ongoing curiosity and learning drive",
+          "topic": "Motivation",
+          "startedAt": "2026-11-27T18:34:22.515Z",
+          "_conversationalText": "Great intro! Appreciate you sharing that. Now, let's dive into the core questions — What motivated you to pursue a product management career, and what keeps you engaged in this role?",
+          "score": 0,
+          "feedback": "Question skipped by candidate (Score: 0/10).",
+          "completedAt": "2026-11-27T18:34:22.622Z",
+          "timeTaken": 0
+        },
+        {
+          "answers": [
+            {
+              "type": "main",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": null,
+              "score": 5.5,
+              "timestamp": "2026-11-27T18:34:22.817Z",
+              "followupQuestion": "Got it. I want to dig into that a little more — Can you make that concrete — what did you personally do, and what was the result?"
+            },
+            {
+              "type": "followup",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": null,
+              "score": 5.5,
+              "timestamp": "2026-11-27T18:34:24.999Z"
+            }
+          ],
+          "status": "completed",
+          "followupCount": 1,
+          "questionId": "q3",
+          "question": "How do you ensure your product decisions align with the company's core values and culture?",
+          "questionType": "hr",
+          "difficulty": "medium",
+          "expectedAnswer": "- Reference company value statements during prioritization\n- Involve diverse stakeholders for cultural perspective\n- Use metrics that reflect value‑driven outcomes\n- Regularly review decisions against cultural criteria",
+          "topic": "Values & Culture Fit",
+          "startedAt": "2026-11-27T18:34:22.622Z",
+          "_conversationalText": "No worries, let's move on. On a more personal note — How do you ensure your product decisions align with the company's core values and culture?",
+          "score": 5.5,
+          "feedback": "A starting point on Values & Culture Fit, but the example needs more substance. The answer stayed general. Add the situation, what you personally did, and the measurable result.",
+          "idealAnswer": "- Reference company value statements during prioritization\n- Involve diverse stakeholders for cultural perspective\n- Use metrics that reflect value‑driven outcomes\n- Regularly review decisions against cultural criteria",
+          "strengths": [
+            "Clear communication and relevant evidence in Values & Culture Fit"
+          ],
+          "weaknesses": [
+            "Could make the example more concrete with actions, numbers, and reflection for Values & Culture Fit"
+          ],
+          "completedAt": "2026-11-27T18:34:24.999Z",
+          "timeTaken": 2
+        },
+        {
+          "answers": [
+            {
+              "type": "main",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": null,
+              "score": 5.5,
+              "timestamp": "2026-11-27T18:34:26.827Z",
+              "followupQuestion": "Right. Let me follow up on that — Can you make that concrete — what did you personally do, and what was the result?"
+            },
+            {
+              "type": "followup",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": null,
+              "score": 5.5,
+              "timestamp": "2026-11-27T18:34:28.652Z"
+            }
+          ],
+          "status": "completed",
+          "followupCount": 1,
+          "questionId": "q2",
+          "question": "Tell me about a time you resolved a conflict between engineering and design teams to keep a product release on schedule.",
+          "questionType": "behavioral",
+          "difficulty": "medium",
+          "expectedAnswer": "- Situation: disagreement on feature scope\n- Action: facilitated joint workshop, prioritized based on impact\n- Result: agreed roadmap, on‑time release, improved trust",
+          "topic": "Conflict Resolution",
+          "startedAt": "2026-11-27T18:34:24.999Z",
+          "_conversationalText": "That makes sense. I can see the path you've taken. Tell me about a time you resolved a conflict between engineering and design teams to keep a product release on schedule.",
+          "score": 5.5,
+          "feedback": "A starting point on Conflict Resolution, but the example needs more substance. The answer stayed general. Add the situation, what you personally did, and the measurable result.",
+          "idealAnswer": "- Situation: disagreement on feature scope\n- Action: facilitated joint workshop, prioritized based on impact\n- Result: agreed roadmap, on‑time release, improved trust",
+          "strengths": [
+            "Clear communication and relevant evidence in Conflict Resolution"
+          ],
+          "weaknesses": [
+            "Could make the example more concrete with actions, numbers, and reflection for Conflict Resolution"
+          ],
+          "completedAt": "2026-11-27T18:34:28.652Z",
+          "timeTaken": 4
+        },
+        {
+          "answers": [
+            {
+              "type": "main",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": null,
+              "score": 5.5,
+              "timestamp": "2026-11-27T18:34:30.449Z",
+              "followupQuestion": "Got it. I want to dig into that a little more — Can you make that concrete — what did you personally do, and what was the result?"
+            },
+            {
+              "type": "followup",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": null,
+              "score": 5.5,
+              "timestamp": "2026-11-27T18:34:32.349Z"
+            }
+          ],
+          "status": "completed",
+          "followupCount": 1,
+          "questionId": "q4",
+          "question": "Describe a situation where you received critical feedback on a roadmap you championed. How did you respond and what changes did you implement?",
+          "questionType": "behavioral",
+          "difficulty": "hard",
+          "expectedAnswer": "- Situation: senior leader questioned assumptions\n- Action: listened, asked clarifying questions, re‑analyzed data\n- Changes: adjusted priorities, added validation steps\n- Outcome: stronger roadmap, earned credibility",
+          "topic": "Feedback Handling",
+          "startedAt": "2026-11-27T18:34:28.652Z",
+          "_conversationalText": "That's a great example, I appreciate the detail. Describe a situation where you received critical feedback on a roadmap you championed. How did you respond and what changes did you implement?",
+          "score": 5.5,
+          "feedback": "A starting point on Feedback Handling, but the example needs more substance. The answer stayed general. Add the situation, what you personally did, and the measurable result.",
+          "idealAnswer": "- Situation: senior leader questioned assumptions\n- Action: listened, asked clarifying questions, re‑analyzed data\n- Changes: adjusted priorities, added validation steps\n- Outcome: stronger roadmap, earned credibility",
+          "strengths": [
+            "Clear communication and relevant evidence in Feedback Handling"
+          ],
+          "weaknesses": [
+            "Could make the example more concrete with actions, numbers, and reflection for Feedback Handling"
+          ],
+          "completedAt": "2026-11-27T18:34:32.349Z",
+          "timeTaken": 4
+        }
+      ],
+      "totalQuestions": 5,
+      "interviewType": "hr",
+      "difficulty": "medium",
+      "targetDuration": 30,
+      "aiEngine": "groq",
+      "status": "completed",
+      "_id": "6b09cd2900ca453d9cad8958",
+      "id": "6b09cd2900ca453d9cad8958",
+      "createdAt": "2026-11-27T18:34:17.065Z",
+      "updatedAt": "2026-11-27T18:34:32.389Z",
+      "transcript": [
+        {
+          "role": "ai",
+          "content": "Hello E2E! Really glad you're here. We've got a good session planned for you today. Let's start easy — can you just walk me through who you are and what you've been working on recently?",
+          "questionId": "q_intro",
+          "entryType": "greeting",
+          "timestamp": "2026-11-27T18:34:21.827Z"
+        },
+        {
+          "role": "user",
+          "content": "Hi, I am an experienced product manager who enjoys collaborating with engineers and users to ship impactful software.",
+          "questionId": "q_intro",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:34:22.513Z"
+        },
+        {
+          "role": "ai",
+          "content": "Great intro! Appreciate you sharing that. Now, let's dive into the core questions — What motivated you to pursue a product management career, and what keeps you engaged in this role?",
+          "questionId": "q1",
+          "entryType": "question",
+          "timestamp": "2026-11-27T18:34:22.515Z"
+        },
+        {
+          "role": "user",
+          "content": "[Question skipped]",
+          "questionId": "q1",
+          "entryType": "skip",
+          "timestamp": "2026-11-27T18:34:22.622Z"
+        },
+        {
+          "role": "ai",
+          "content": "No worries, let's move on. On a more personal note — How do you ensure your product decisions align with the company's core values and culture?",
+          "questionId": "q3",
+          "entryType": "question",
+          "timestamp": "2026-11-27T18:34:22.622Z"
+        },
+        {
+          "role": "user",
+          "content": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "questionId": "q3",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:34:22.812Z"
+        },
+        {
+          "role": "ai",
+          "content": "Got it. I want to dig into that a little more — Can you make that concrete — what did you personally do, and what was the result?",
+          "questionId": "q3",
+          "entryType": "followup",
+          "timestamp": "2026-11-27T18:34:22.819Z"
+        },
+        {
+          "role": "user",
+          "content": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "questionId": "q3",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:34:24.997Z"
+        },
+        {
+          "role": "ai",
+          "content": "That makes sense. I can see the path you've taken. Tell me about a time you resolved a conflict between engineering and design teams to keep a product release on schedule.",
+          "questionId": "q2",
+          "entryType": "question",
+          "timestamp": "2026-11-27T18:34:24.999Z"
+        },
+        {
+          "role": "user",
+          "content": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "questionId": "q2",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:34:26.824Z"
+        },
+        {
+          "role": "ai",
+          "content": "Right. Let me follow up on that — Can you make that concrete — what did you personally do, and what was the result?",
+          "questionId": "q2",
+          "entryType": "followup",
+          "timestamp": "2026-11-27T18:34:26.827Z"
+        },
+        {
+          "role": "user",
+          "content": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "questionId": "q2",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:34:28.649Z"
+        },
+        {
+          "role": "ai",
+          "content": "That's a great example, I appreciate the detail. Describe a situation where you received critical feedback on a roadmap you championed. How did you respond and what changes did you implement?",
+          "questionId": "q4",
+          "entryType": "question",
+          "timestamp": "2026-11-27T18:34:28.652Z"
+        },
+        {
+          "role": "user",
+          "content": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "questionId": "q4",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:34:30.445Z"
+        },
+        {
+          "role": "ai",
+          "content": "Got it. I want to dig into that a little more — Can you make that concrete — what did you personally do, and what was the result?",
+          "questionId": "q4",
+          "entryType": "followup",
+          "timestamp": "2026-11-27T18:34:30.449Z"
+        },
+        {
+          "role": "user",
+          "content": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "questionId": "q4",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:34:32.345Z"
+        },
+        {
+          "role": "ai",
+          "content": "That's all from my side. Really enjoyed chatting with you today. Your report will be ready in just a moment!",
+          "entryType": "closing",
+          "timestamp": "2026-11-27T18:34:32.350Z"
+        }
+      ],
+      "violations": [
+        {
+          "type": "tab_switch",
+          "details": "Focus left at 2026-11-27T18:34:22.338Z"
+        }
+      ],
+      "shortTermMemory": [
+        {
+          "question": "How do you ensure your product decisions align with the company's core values and culture?",
+          "questionType": "hr",
+          "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "score": 5.5
+        },
+        {
+          "question": "Tell me about a time you resolved a conflict between engineering and design teams to keep a product release on schedule.",
+          "questionType": "behavioral",
+          "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "score": 5.5
+        },
+        {
+          "question": "Describe a situation where you received critical feedback on a roadmap you championed. How did you respond and what changes did you implement?",
+          "questionType": "behavioral",
+          "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "score": 5.5
+        }
+      ],
+      "longTermSummary": "Q: Hello E2E! Really glad you're here. We've got a good session planned for you today. Let's start easy — can you just walk me through who you are and what you've been working on rece | A: Hi, I am an experienced product manager who enjoys collaborating with engineers and users to ship impactful software. | Score: 8/10",
+      "skippedQuestions": [
+        "q1"
+      ],
+      "skipUsed": true,
+      "currentQuestionIndex": 5,
+      "startedAt": "2026-11-27T18:34:21.827Z",
+      "violationCount": 1,
+      "skipCount": 1,
+      "completedAt": "2026-11-27T18:34:32.349Z",
+      "totalTimeTaken": 11,
+      "reportId": "6b09cd38006f2d269ce43b50"
+    },
+    {
+      "userId": "6b09cd9200e4a01ca2e1ca90",
+      "role": "Product Manager",
+      "experienceLevel": "mid",
+      "techStack": [],
+      "resumeText": "E2E Candidate\nProduct Manager\n4 years of experience leading cross-functional teams, roadmaps, and agile delivery.",
+      "resumeProfile": {
+        "name": "Product Manager",
+        "headline": "Product Manager",
+        "role": "Product Manager",
+        "email": "",
+        "phone": "",
+        "location": "",
+        "linkedin": "",
+        "yearsExperience": 4,
+        "skills": [
+          "Agile"
+        ],
+        "education": [],
+        "experience": [],
+        "projects": [],
+        "summary": "Product Manager with about 4 years of experience. Works with Agile",
+        "source": "local-parser"
+      },
+      "setupAnswers": [],
+      "questions": [
+        {
+          "answers": [
+            {
+              "type": "main",
+              "answer": "Hi, I am an experienced product manager who enjoys collaborating with engineers and users to ship impactful software.",
+              "code": null,
+              "score": 8,
+              "timestamp": "2026-11-27T18:36:14.790Z"
+            }
+          ],
+          "status": "completed",
+          "followupCount": 0,
+          "questionId": "q_intro",
+          "question": "Hello E2E! Really glad you're here. We've got a good session planned for you today. Let's start easy — can you just walk me through who you are and what you've been working on recently?",
+          "questionType": "hr",
+          "difficulty": "easy",
+          "expectedAnswer": "Clear articulation of background, relevant experience, projects, and role alignment.",
+          "topic": "Self Introduction",
+          "score": 8,
+          "feedback": "Great introduction! Communicated background, technical projects, and career focus clearly. Try to highlight specific impactful projects and technologies in future introductions.",
+          "idealAnswer": "A great self-introduction outlines education/background, core technical stack, recent project highlights, and motivation for the role.",
+          "strengths": [
+            "Confident communication and clear overview of technical background"
+          ],
+          "weaknesses": [
+            "Could highlight key metrics or architectural highlights"
+          ],
+          "completedAt": "2026-11-27T18:36:14.790Z",
+          "timeTaken": 0
+        },
+        {
+          "answers": [],
+          "status": "skipped",
+          "followupCount": 0,
+          "questionId": "q1",
+          "question": "What attracted you to product management and why are you interested in this role?",
+          "questionType": "hr",
+          "difficulty": "easy",
+          "expectedAnswer": "Passion for solving user problems; enjoys cross‑functional collaboration; aligns with company mission; seeks impact on product vision.",
+          "topic": "Motivation",
+          "startedAt": "2026-11-27T18:36:14.790Z",
+          "_conversationalText": "Thanks for introducing yourself! Great to learn more about your background. Let's dive right into our first technical question — What attracted you to product management and why are you interested in this role?",
+          "score": 0,
+          "feedback": "Question skipped by candidate (Score: 0/10).",
+          "completedAt": "2026-11-27T18:36:14.889Z",
+          "timeTaken": 0
+        },
+        {
+          "answers": [
+            {
+              "type": "main",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": null,
+              "score": 5.5,
+              "timestamp": "2026-11-27T18:36:15.077Z",
+              "followupQuestion": "Got it. I want to dig into that a little more — Can you make that concrete — what did you personally do, and what was the result?"
+            },
+            {
+              "type": "followup",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": null,
+              "score": 5.5,
+              "timestamp": "2026-11-27T18:36:17.493Z"
+            }
+          ],
+          "status": "completed",
+          "followupCount": 1,
+          "questionId": "q3",
+          "question": "How do you ensure your product decisions reflect both customer needs and company values?",
+          "questionType": "hr",
+          "difficulty": "medium",
+          "expectedAnswer": "Conducts user research; aligns roadmap with mission; consults leadership; balances ROI with ethical considerations; documents rationale.",
+          "topic": "Culture Fit",
+          "startedAt": "2026-11-27T18:36:14.890Z",
+          "_conversationalText": "No worries, let's move on. Switching gears a bit — How do you ensure your product decisions reflect both customer needs and company values?",
+          "score": 5.5,
+          "feedback": "A starting point on Culture Fit, but the example needs more substance. The answer stayed general. Add the situation, what you personally did, and the measurable result.",
+          "idealAnswer": "Conducts user research; aligns roadmap with mission; consults leadership; balances ROI with ethical considerations; documents rationale.",
+          "strengths": [
+            "Clear communication and relevant evidence in Culture Fit"
+          ],
+          "weaknesses": [
+            "Could make the example more concrete with actions, numbers, and reflection for Culture Fit"
+          ],
+          "completedAt": "2026-11-27T18:36:17.493Z",
+          "timeTaken": 3
+        },
+        {
+          "answers": [
+            {
+              "type": "main",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": null,
+              "score": 5.5,
+              "timestamp": "2026-11-27T18:36:19.307Z",
+              "followupQuestion": "Makes sense. How about this — Can you make that concrete — what did you personally do, and what was the result?"
+            },
+            {
+              "type": "followup",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": null,
+              "score": 5.5,
+              "timestamp": "2026-11-27T18:36:21.158Z"
+            }
+          ],
+          "status": "completed",
+          "followupCount": 1,
+          "questionId": "q2",
+          "question": "Tell me about a time you led a cross‑functional team to deliver a product feature on schedule. What was your role and the outcome?",
+          "questionType": "behavioral",
+          "difficulty": "medium",
+          "expectedAnswer": "Defined clear goals; facilitated daily stand‑ups; removed blockers; coordinated stakeholders; delivered feature on time; received positive user feedback.",
+          "topic": "Teamwork",
+          "startedAt": "2026-11-27T18:36:17.493Z",
+          "_conversationalText": "Nice, I like how you've framed that. Tell me about a time you led a cross‑functional team to deliver a product feature on schedule. What was your role and the outcome?",
+          "score": 5.5,
+          "feedback": "A starting point on Teamwork, but the example needs more substance. The answer stayed general. Add the situation, what you personally did, and the measurable result.",
+          "idealAnswer": "Defined clear goals; facilitated daily stand‑ups; removed blockers; coordinated stakeholders; delivered feature on time; received positive user feedback.",
+          "strengths": [
+            "Clear communication and relevant evidence in Teamwork"
+          ],
+          "weaknesses": [
+            "Could make the example more concrete with actions, numbers, and reflection for Teamwork"
+          ],
+          "completedAt": "2026-11-27T18:36:21.158Z",
+          "timeTaken": 4
+        },
+        {
+          "answers": [
+            {
+              "type": "main",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": null,
+              "score": 5.5,
+              "timestamp": "2026-11-27T18:36:23.075Z",
+              "followupQuestion": "Makes sense. How about this — Can you make that concrete — what did you personally do, and what was the result?"
+            },
+            {
+              "type": "followup",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": null,
+              "score": 5.5,
+              "timestamp": "2026-11-27T18:36:24.909Z"
+            }
+          ],
+          "status": "completed",
+          "followupCount": 1,
+          "questionId": "q4",
+          "question": "Describe a situation where you received critical feedback on a product decision. How did you respond and what changes did you implement?",
+          "questionType": "behavioral",
+          "difficulty": "hard",
+          "expectedAnswer": "Listened without defensiveness; sought specifics; analyzed data; adjusted feature scope; communicated changes; improved stakeholder trust.",
+          "topic": "Feedback & Conflict Resolution",
+          "startedAt": "2026-11-27T18:36:21.158Z",
+          "_conversationalText": "Nice — that kind of hands-on experience is exactly what we look for. Describe a situation where you received critical feedback on a product decision. How did you respond and what changes did you implement?",
+          "score": 5.5,
+          "feedback": "A starting point on Feedback & Conflict Resolution, but the example needs more substance. The answer stayed general. Add the situation, what you personally did, and the measurable result.",
+          "idealAnswer": "Listened without defensiveness; sought specifics; analyzed data; adjusted feature scope; communicated changes; improved stakeholder trust.",
+          "strengths": [
+            "Clear communication and relevant evidence in Feedback & Conflict Resolution"
+          ],
+          "weaknesses": [
+            "Could make the example more concrete with actions, numbers, and reflection for Feedback & Conflict Resolution"
+          ],
+          "completedAt": "2026-11-27T18:36:24.909Z",
+          "timeTaken": 4
+        }
+      ],
+      "totalQuestions": 5,
+      "interviewType": "hr",
+      "difficulty": "medium",
+      "targetDuration": 30,
+      "aiEngine": "groq",
+      "status": "completed",
+      "_id": "6b09cd99000e629c4bf1efa8",
+      "id": "6b09cd99000e629c4bf1efa8",
+      "createdAt": "2026-11-27T18:36:09.934Z",
+      "updatedAt": "2026-11-27T18:36:24.919Z",
+      "transcript": [
+        {
+          "role": "ai",
+          "content": "Hello E2E! Really glad you're here. We've got a good session planned for you today. Let's start easy — can you just walk me through who you are and what you've been working on recently?",
+          "questionId": "q_intro",
+          "entryType": "greeting",
+          "timestamp": "2026-11-27T18:36:14.255Z"
+        },
+        {
+          "role": "user",
+          "content": "Hi, I am an experienced product manager who enjoys collaborating with engineers and users to ship impactful software.",
+          "questionId": "q_intro",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:36:14.790Z"
+        },
+        {
+          "role": "ai",
+          "content": "Thanks for introducing yourself! Great to learn more about your background. Let's dive right into our first technical question — What attracted you to product management and why are you interested in this role?",
+          "questionId": "q1",
+          "entryType": "question",
+          "timestamp": "2026-11-27T18:36:14.790Z"
+        },
+        {
+          "role": "user",
+          "content": "[Question skipped]",
+          "questionId": "q1",
+          "entryType": "skip",
+          "timestamp": "2026-11-27T18:36:14.889Z"
+        },
+        {
+          "role": "ai",
+          "content": "No worries, let's move on. Switching gears a bit — How do you ensure your product decisions reflect both customer needs and company values?",
+          "questionId": "q3",
+          "entryType": "question",
+          "timestamp": "2026-11-27T18:36:14.890Z"
+        },
+        {
+          "role": "user",
+          "content": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "questionId": "q3",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:36:15.074Z"
+        },
+        {
+          "role": "ai",
+          "content": "Got it. I want to dig into that a little more — Can you make that concrete — what did you personally do, and what was the result?",
+          "questionId": "q3",
+          "entryType": "followup",
+          "timestamp": "2026-11-27T18:36:15.077Z"
+        },
+        {
+          "role": "user",
+          "content": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "questionId": "q3",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:36:17.491Z"
+        },
+        {
+          "role": "ai",
+          "content": "Nice, I like how you've framed that. Tell me about a time you led a cross‑functional team to deliver a product feature on schedule. What was your role and the outcome?",
+          "questionId": "q2",
+          "entryType": "question",
+          "timestamp": "2026-11-27T18:36:17.493Z"
+        },
+        {
+          "role": "user",
+          "content": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "questionId": "q2",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:36:19.305Z"
+        },
+        {
+          "role": "ai",
+          "content": "Makes sense. How about this — Can you make that concrete — what did you personally do, and what was the result?",
+          "questionId": "q2",
+          "entryType": "followup",
+          "timestamp": "2026-11-27T18:36:19.307Z"
+        },
+        {
+          "role": "user",
+          "content": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "questionId": "q2",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:36:21.157Z"
+        },
+        {
+          "role": "ai",
+          "content": "Nice — that kind of hands-on experience is exactly what we look for. Describe a situation where you received critical feedback on a product decision. How did you respond and what changes did you implement?",
+          "questionId": "q4",
+          "entryType": "question",
+          "timestamp": "2026-11-27T18:36:21.158Z"
+        },
+        {
+          "role": "user",
+          "content": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "questionId": "q4",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:36:23.073Z"
+        },
+        {
+          "role": "ai",
+          "content": "Makes sense. How about this — Can you make that concrete — what did you personally do, and what was the result?",
+          "questionId": "q4",
+          "entryType": "followup",
+          "timestamp": "2026-11-27T18:36:23.076Z"
+        },
+        {
+          "role": "user",
+          "content": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "questionId": "q4",
+          "entryType": "answer",
+          "timestamp": "2026-11-27T18:36:24.907Z"
+        },
+        {
+          "role": "ai",
+          "content": "And we're done! Thank you for a really engaging conversation. I'll have your full performance report ready shortly.",
+          "entryType": "closing",
+          "timestamp": "2026-11-27T18:36:24.909Z"
+        }
+      ],
+      "violations": [
+        {
+          "type": "tab_switch",
+          "details": "Focus left at 2026-11-27T18:36:14.667Z"
+        },
+        {
+          "type": "no_face",
+          "details": "no face held for 3.8s"
+        }
+      ],
+      "shortTermMemory": [
+        {
+          "question": "How do you ensure your product decisions reflect both customer needs and company values?",
+          "questionType": "hr",
+          "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "score": 5.5
+        },
+        {
+          "question": "Tell me about a time you led a cross‑functional team to deliver a product feature on schedule. What was your role and the outcome?",
+          "questionType": "behavioral",
+          "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "score": 5.5
+        },
+        {
+          "question": "Describe a situation where you received critical feedback on a product decision. How did you respond and what changes did you implement?",
+          "questionType": "behavioral",
+          "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "score": 5.5
+        }
+      ],
+      "longTermSummary": "Q: Hello E2E! Really glad you're here. We've got a good session planned for you today. Let's start easy — can you just walk me through who you are and what you've been working on rece | A: Hi, I am an experienced product manager who enjoys collaborating with engineers and users to ship impactful software. | Score: 8/10",
+      "skippedQuestions": [
+        "q1"
+      ],
+      "skipUsed": true,
+      "currentQuestionIndex": 5,
+      "startedAt": "2026-11-27T18:36:14.255Z",
+      "violationCount": 2,
+      "skipCount": 1,
+      "completedAt": "2026-11-27T18:36:24.909Z",
+      "totalTimeTaken": 11,
+      "reportId": "6b09cda8001010b815516c90"
     }
   ],
   "User": [
@@ -433,7 +1163,101 @@
       "isActive": true,
       "interviews": [
         "6ad7c1ab00000b31f9c4ea50"
-      ]
+      ],
+      "password": "$2a$12$FnKuzjPX4.GELqdb0MTpEeVpzg.bKi3DR3X/ci8IgFEpyY/fVpYye",
+      "isVerified": true
+    },
+    {
+      "name": "Audit Candidate",
+      "email": "audit_tester_1795804419721@example.com",
+      "password": "$2a$12$9TOGDT/FRJXJUC9tR/217ejWkl8b5Z0e5pgokdNrA092RO2PSyb1O",
+      "signupOtp": "$2a$10$0ND1YAqngD.UankeLId8zODsp304VixujPbLWY6vJ/kjVx6ayPh8e",
+      "signupOtpExpire": 1795805321466,
+      "isVerified": false,
+      "_id": "6b09cd050069ce070c0f71b8",
+      "id": "6b09cd050069ce070c0f71b8",
+      "createdAt": "2026-11-27T18:33:41.467Z",
+      "updatedAt": "2026-11-27T18:33:41.467Z",
+      "plan": "free",
+      "role": "user",
+      "isActive": true,
+      "interviews": [],
+      "transactions": []
+    },
+    {
+      "name": "E2E Candidate",
+      "email": "e2e.candidate.1795804447854@gmail.com",
+      "password": "$2a$12$GTxiXGGQkXAo/dToPOnE/euGmUCY0g5mXf0m6Dbn01BNTT89wLG26",
+      "isVerified": true,
+      "_id": "6b09cd2100a652327b7b8128",
+      "id": "6b09cd2100a652327b7b8128",
+      "createdAt": "2026-11-27T18:34:09.822Z",
+      "updatedAt": "2026-11-27T18:34:39.689Z",
+      "plan": "free",
+      "role": "user",
+      "isActive": true,
+      "interviews": [
+        "6b09cd2900ca453d9cad8958"
+      ],
+      "transactions": [],
+      "phone": "",
+      "userType": "professional",
+      "college": "",
+      "year": "",
+      "branch": "",
+      "company": "",
+      "yearsOfExperience": 0,
+      "skills": [],
+      "targetRole": "",
+      "experienceLevel": "",
+      "preferredAIEngine": "groq",
+      "groqApiKey": ""
+    },
+    {
+      "name": "Audit Candidate",
+      "email": "audit_tester_1795804540559@example.com",
+      "password": "$2a$12$jScCldWYBRR1ydeCUu80QOkkMbE3yLsRC.H9slCMqI692w2MoqSj6",
+      "signupOtp": "$2a$10$qNDe7DRFrw3CameL8kC8yeWeurtYa.f41pAQSwlX.YsW98QkhtZMi",
+      "signupOtpExpire": 1795805442404,
+      "isVerified": false,
+      "_id": "6b09cd7e00e932d7843937a8",
+      "id": "6b09cd7e00e932d7843937a8",
+      "createdAt": "2026-11-27T18:35:42.404Z",
+      "updatedAt": "2026-11-27T18:35:42.404Z",
+      "plan": "free",
+      "role": "user",
+      "isActive": true,
+      "interviews": [],
+      "transactions": []
+    },
+    {
+      "name": "E2E Candidate",
+      "email": "e2e.candidate.1795804557955@gmail.com",
+      "password": "$2a$12$1OjE.K59QT9ARurEUrHFHuiL0.aCE.Cm9uB2p/jpgcTDpHuLrNoji",
+      "isVerified": true,
+      "_id": "6b09cd9200e4a01ca2e1ca90",
+      "id": "6b09cd9200e4a01ca2e1ca90",
+      "createdAt": "2026-11-27T18:36:02.077Z",
+      "updatedAt": "2026-11-27T18:36:32.021Z",
+      "plan": "free",
+      "role": "user",
+      "isActive": true,
+      "interviews": [
+        "6b09cd99000e629c4bf1efa8"
+      ],
+      "transactions": [],
+      "phone": "",
+      "userType": "professional",
+      "college": "",
+      "year": "",
+      "branch": "",
+      "company": "",
+      "yearsOfExperience": 0,
+      "skills": [],
+      "targetRole": "",
+      "experienceLevel": "",
+      "preferredAIEngine": "groq",
+      "groqApiKey": ""
     }
   ],
   "Report": [
@@ -702,6 +1526,704 @@
       "violationCount": 3,
       "transcriptText": "[1:37:52 pm] 🤖 Interviewer:\nHey Demo! Great to finally connect. I'm really excited to chat with you today about the Backend Engineer position. Before we dive into the technical stuff, I'd love to just hear a bit about you — maybe give me a quick intro, who you are, your background, and what's been keeping you busy lately?\n\n---\n\n[1:38:39 pm] 👤 Candidate:\nHi I'm Sumit Pisada computer science and data science student about software development problem solving and AI I have been producing the node.js xql.js and Mobility here I am showcasing my skills learning from this opportunity and grow as a developer\n\n---\n\n[1:38:39 pm] 🤖 Interviewer:\nThanks for introducing yourself! Great to learn more about your background. Let's dive right into our first technical question — Explain the Node.js event loop phases in detail. What is the exact execution priority between process.nextTick, Promise microtasks, and setImmediate?\n\n---\n\n[1:39:32 pm] 👤 Candidate:\nUh in one of my web development project I investigate an issue where requested where following an unexpectedly I check browser Network logs API responses server logs and database operations to isolate the problem after identifying the calls I fix it and tested successfully request\n\n---\n\n[1:39:41 pm] 🤖 Interviewer:\nGot it. I want to dig into that a little more — What is the exact execution priority between process.nextTick, Promise microtasks, and setImmediate?\n\n---\n\n[1:41:29 pm] 👤 Candidate:\nEnergies process.nextric executes the first before promise microtask  Promise callbacks then execute before set in intermediate which returned the check phase of the event group  And this is the next step calls and start input output so I use them carefully to maintain application responses  Responsibos\n\n---\n\n[1:41:36 pm] 🤖 Interviewer:\nGood, I appreciate that. Compare optimistic locking with pessimistic locking in high-concurrency database transactions. In what specific production scenarios would you choose each?\n\n---\n\n[1:43:52 pm] 👤 Candidate:\n[Question skipped]\n\n---\n\n[1:43:52 pm] 🤖 Interviewer:\nNo worries, let's move on. Let me give you a design scenario. How would you design an idempotent payment processing endpoint to guarantee that network retries never result in duplicate debit transactions?\n\n---\n\n[1:43:56 pm] 👤 Candidate:\n[Question skipped]\n\n---\n\n[1:43:56 pm] 🤖 Interviewer:\nNo worries, let's move on. I'm going to give you a coding problem now. Implement an in-memory sliding window rate limiter in JavaScript that limits requests to 100 per minute per client IP. How would you distribute this across multiple server instances?\n\n---\n\n[1:45:00 pm] 👤 Candidate:\n\n\n[Code Submitted]\n\n---\n\n[1:45:08 pm] 🤖 Interviewer:\nAnd we're done! Thank you for a really engaging conversation. I'll have your full performance report ready shortly.\n",
       "updatedAt": "2026-10-21T08:15:22.364Z"
+    },
+    {
+      "interviewId": "6b09cd2900ca453d9cad8958",
+      "_id": "6b09cd38006f2d269ce43b50",
+      "id": "6b09cd38006f2d269ce43b50",
+      "userId": "6b09cd2100a652327b7b8128",
+      "role": "Product Manager",
+      "candidateName": "E2E Candidate",
+      "jobTitle": "",
+      "experienceLevel": "mid",
+      "techStack": [],
+      "interviewType": "hr",
+      "difficulty": "medium",
+      "targetDuration": 30,
+      "startedAt": "2026-11-27T18:34:21.827Z",
+      "completedAt": "2026-11-27T18:34:32.349Z",
+      "appliedFor": {
+        "role": "Product Manager",
+        "jobTitle": "",
+        "experienceLevel": "mid",
+        "techStack": [],
+        "interviewType": "hr",
+        "difficulty": "medium",
+        "targetDuration": 30,
+        "company": "",
+        "yearsOfExperience": 4,
+        "resume": {
+          "headline": "Product Manager",
+          "summary": "Product Manager with about 4 years of experience. Works with Agile",
+          "skills": [
+            "Agile"
+          ],
+          "experience": [],
+          "projects": [],
+          "education": [],
+          "yearsExperience": 4
+        },
+        "calibration": []
+      },
+      "overallScore": 4.1,
+      "communicationScore": 4.1,
+      "technicalScore": null,
+      "problemSolvingScore": null,
+      "hrScore": 4.1,
+      "codeQualityScore": null,
+      "scoreNotes": {
+        "overall": "Mean of 4 evaluated questions, excluding the warm-up introduction.",
+        "technical": "No technical questions in this round.",
+        "communication": "Mean of 4 HR/behavioural responses.",
+        "problemSolving": "No problem-solving evidence in this round.",
+        "hr": "Mean of 4 HR/behavioural questions.",
+        "codeQuality": "No code submissions in this round."
+      },
+      "strengths": [
+        "Clear communication and relevant evidence in Values & Culture Fit — Q3 · Values & Culture Fit",
+        "Clear communication and relevant evidence in Conflict Resolution — Q4 · Conflict Resolution",
+        "Clear communication and relevant evidence in Feedback Handling — Q5 · Feedback Handling"
+      ],
+      "weaknesses": [
+        "Question skipped — no evidence to assess. — Q2 · Motivation",
+        "Could make the example more concrete with actions, numbers, and reflection for Values & Culture Fit — Q3 · Values & Culture Fit",
+        "Could make the example more concrete with actions, numbers, and reflection for Conflict Resolution — Q4 · Conflict Resolution",
+        "Could make the example more concrete with actions, numbers, and reflection for Feedback Handling — Q5 · Feedback Handling"
+      ],
+      "overallFeedback": "The candidate completed 5 of 5 questions in this hr round for the Product Manager role in 0m 11s against a 30-minute target. Evaluated answers average 4.1/10 across 4 substantive questions, with 3 of 3 follow-up probes answered. The strongest evidence came from Values & Culture Fit (5.5/10 across Q3), where the evaluator noted: Could make the example more concrete with actions, numbers, and reflection for Values & Culture Fit The clearest gap was Motivation (0/10 across Q2): Question skipped — no evidence to assess. 1 question was skipped and scored 0, which lowers the overall average. Recommendation: No Hire.",
+      "recommendation": "no_hire",
+      "recommendationRationale": "Overall 4.1/10 from 4 scored questions, strongest in Values & Culture Fit (5.5/10) and weakest in Motivation (0/10).",
+      "improvementAreas": [
+        "Revisit Motivation (0/10 across Q2): Question skipped — no evidence to assess. Re-answer Q2 and compare it with the model answer.",
+        "Revisit Values & Culture Fit (5.5/10 across Q3): Could make the example more concrete with actions, numbers, and reflection for Values & Culture Fit Re-answer Q3 and compare it with the model answer.",
+        "Revisit Conflict Resolution (5.5/10 across Q4): Could make the example more concrete with actions, numbers, and reflection for Conflict Resolution Re-answer Q4 and compare it with the model answer.",
+        "1 question was skipped and scored 0. Practise time-boxing: state your structure in the first 20 seconds, then fill in detail."
+      ],
+      "topicsToStudy": [
+        "Motivation",
+        "Values & Culture Fit",
+        "Conflict Resolution",
+        "Feedback Handling"
+      ],
+      "skillBreakdown": [
+        {
+          "skill": "Values & Culture Fit",
+          "score": 5.5,
+          "questionCount": 1,
+          "questionRefs": [
+            "Q3"
+          ],
+          "verdict": "Developing",
+          "evidence": "Could make the example more concrete with actions, numbers, and reflection for Values & Culture Fit"
+        },
+        {
+          "skill": "Conflict Resolution",
+          "score": 5.5,
+          "questionCount": 1,
+          "questionRefs": [
+            "Q4"
+          ],
+          "verdict": "Developing",
+          "evidence": "Could make the example more concrete with actions, numbers, and reflection for Conflict Resolution"
+        },
+        {
+          "skill": "Feedback Handling",
+          "score": 5.5,
+          "questionCount": 1,
+          "questionRefs": [
+            "Q5"
+          ],
+          "verdict": "Developing",
+          "evidence": "Could make the example more concrete with actions, numbers, and reflection for Feedback Handling"
+        },
+        {
+          "skill": "Motivation",
+          "score": 0,
+          "questionCount": 1,
+          "questionRefs": [
+            "Q2"
+          ],
+          "verdict": "Needs work",
+          "evidence": "Question skipped — no evidence to assess."
+        }
+      ],
+      "session": {
+        "totalQuestions": 5,
+        "reviewedQuestions": 5,
+        "answeredQuestions": 4,
+        "skippedQuestions": 1,
+        "scoredAnswers": 7,
+        "followUpQuestions": 3,
+        "followUpAnswers": 3,
+        "codeSubmissions": 0,
+        "totalWords": 144,
+        "avgWordsPerMainAnswer": 20,
+        "totalTimeTaken": 11,
+        "avgSecondsPerQuestion": 2,
+        "targetDuration": 30,
+        "hintsUsed": 0,
+        "repeatsRequested": 0,
+        "clarificationsRequested": 0,
+        "violations": 1,
+        "autoSubmitted": false
+      },
+      "questionBreakdown": [
+        {
+          "questionId": "q_intro",
+          "question": "Hello E2E! Really glad you're here. We've got a good session planned for you today. Let's start easy — can you just walk me through who you are and what you've been working on recently?",
+          "topic": "Self Introduction",
+          "questionType": "hr",
+          "difficulty": "easy",
+          "score": 8,
+          "status": "completed",
+          "index": 1,
+          "isIntro": true,
+          "feedback": "Great introduction! Communicated background, technical projects, and career focus clearly. Try to highlight specific impactful projects and technologies in future introductions.",
+          "idealAnswer": "A great self-introduction outlines education/background, core technical stack, recent project highlights, and motivation for the role.",
+          "userAnswer": "Hi, I am an experienced product manager who enjoys collaborating with engineers and users to ship impactful software.",
+          "userCode": "",
+          "timeTaken": 0,
+          "followupCount": 0,
+          "strengths": [
+            "Confident communication and clear overview of technical background"
+          ],
+          "weaknesses": [
+            "Could highlight key metrics or architectural highlights"
+          ],
+          "answerCount": 1,
+          "codeCount": 0,
+          "turns": [
+            {
+              "kind": "main",
+              "question": "Hello E2E! Really glad you're here. We've got a good session planned for you today. Let's start easy — can you just walk me through who you are and what you've been working on recently?",
+              "answer": "Hi, I am an experienced product manager who enjoys collaborating with engineers and users to ship impactful software.",
+              "code": "",
+              "score": 8,
+              "askedAt": "2026-11-27T18:34:22.514Z"
+            }
+          ]
+        },
+        {
+          "questionId": "q1",
+          "question": "What motivated you to pursue a product management career, and what keeps you engaged in this role?",
+          "topic": "Motivation",
+          "questionType": "hr",
+          "difficulty": "easy",
+          "score": 0,
+          "status": "skipped",
+          "index": 2,
+          "isIntro": false,
+          "feedback": "Question skipped by candidate. Skipped questions score 0/10.",
+          "idealAnswer": "- Clear personal passion for building products - Alignment with solving user problems - Desire for cross‑functional impact - Ongoing curiosity and learning drive",
+          "userAnswer": "[Question skipped by candidate]",
+          "userCode": "",
+          "timeTaken": 0,
+          "followupCount": 0,
+          "strengths": [],
+          "weaknesses": [
+            "Question skipped — no evidence to assess."
+          ],
+          "answerCount": 0,
+          "codeCount": 0,
+          "turns": []
+        },
+        {
+          "questionId": "q3",
+          "question": "How do you ensure your product decisions align with the company's core values and culture?",
+          "topic": "Values & Culture Fit",
+          "questionType": "hr",
+          "difficulty": "medium",
+          "score": 5.5,
+          "status": "completed",
+          "index": 3,
+          "isIntro": false,
+          "feedback": "A starting point on Values & Culture Fit, but the example needs more substance. The answer stayed general. Add the situation, what you personally did, and the measurable result.",
+          "idealAnswer": "- Reference company value statements during prioritization - Involve diverse stakeholders for cultural perspective - Use metrics that reflect value‑driven outcomes - Regularly review decisions against cultural criteria",
+          "userAnswer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "userCode": "",
+          "timeTaken": 2,
+          "followupCount": 1,
+          "strengths": [
+            "Clear communication and relevant evidence in Values & Culture Fit"
+          ],
+          "weaknesses": [
+            "Could make the example more concrete with actions, numbers, and reflection for Values & Culture Fit"
+          ],
+          "answerCount": 2,
+          "codeCount": 0,
+          "turns": [
+            {
+              "kind": "main",
+              "question": "How do you ensure your product decisions align with the company's core values and culture?",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": "",
+              "score": 5.5,
+              "askedAt": "2026-11-27T18:34:22.817Z"
+            },
+            {
+              "kind": "followup",
+              "question": "Got it. I want to dig into that a little more — Can you make that concrete — what did you personally do, and what was the result?",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": "",
+              "score": 5.5,
+              "askedAt": "2026-11-27T18:34:24.999Z"
+            }
+          ]
+        },
+        {
+          "questionId": "q2",
+          "question": "Tell me about a time you resolved a conflict between engineering and design teams to keep a product release on schedule.",
+          "topic": "Conflict Resolution",
+          "questionType": "behavioral",
+          "difficulty": "medium",
+          "score": 5.5,
+          "status": "completed",
+          "index": 4,
+          "isIntro": false,
+          "feedback": "A starting point on Conflict Resolution, but the example needs more substance. The answer stayed general. Add the situation, what you personally did, and the measurable result.",
+          "idealAnswer": "- Situation: disagreement on feature scope - Action: facilitated joint workshop, prioritized based on impact - Result: agreed roadmap, on‑time release, improved trust",
+          "userAnswer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "userCode": "",
+          "timeTaken": 4,
+          "followupCount": 1,
+          "strengths": [
+            "Clear communication and relevant evidence in Conflict Resolution"
+          ],
+          "weaknesses": [
+            "Could make the example more concrete with actions, numbers, and reflection for Conflict Resolution"
+          ],
+          "answerCount": 2,
+          "codeCount": 0,
+          "turns": [
+            {
+              "kind": "main",
+              "question": "Tell me about a time you resolved a conflict between engineering and design teams to keep a product release on schedule.",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": "",
+              "score": 5.5,
+              "askedAt": "2026-11-27T18:34:26.827Z"
+            },
+            {
+              "kind": "followup",
+              "question": "Right. Let me follow up on that — Can you make that concrete — what did you personally do, and what was the result?",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": "",
+              "score": 5.5,
+              "askedAt": "2026-11-27T18:34:28.652Z"
+            }
+          ]
+        },
+        {
+          "questionId": "q4",
+          "question": "Describe a situation where you received critical feedback on a roadmap you championed. How did you respond and what changes did you implement?",
+          "topic": "Feedback Handling",
+          "questionType": "behavioral",
+          "difficulty": "hard",
+          "score": 5.5,
+          "status": "completed",
+          "index": 5,
+          "isIntro": false,
+          "feedback": "A starting point on Feedback Handling, but the example needs more substance. The answer stayed general. Add the situation, what you personally did, and the measurable result.",
+          "idealAnswer": "- Situation: senior leader questioned assumptions - Action: listened, asked clarifying questions, re‑analyzed data - Changes: adjusted priorities, added validation steps - Outcome: stronger roadmap, earned credibility",
+          "userAnswer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "userCode": "",
+          "timeTaken": 4,
+          "followupCount": 1,
+          "strengths": [
+            "Clear communication and relevant evidence in Feedback Handling"
+          ],
+          "weaknesses": [
+            "Could make the example more concrete with actions, numbers, and reflection for Feedback Handling"
+          ],
+          "answerCount": 2,
+          "codeCount": 0,
+          "turns": [
+            {
+              "kind": "main",
+              "question": "Describe a situation where you received critical feedback on a roadmap you championed. How did you respond and what changes did you implement?",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": "",
+              "score": 5.5,
+              "askedAt": "2026-11-27T18:34:30.449Z"
+            },
+            {
+              "kind": "followup",
+              "question": "Got it. I want to dig into that a little more — Can you make that concrete — what did you personally do, and what was the result?",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": "",
+              "score": 5.5,
+              "askedAt": "2026-11-27T18:34:32.349Z"
+            }
+          ]
+        }
+      ],
+      "totalTimeTaken": 11,
+      "averageTimePerQuestion": 2,
+      "violationCount": 1,
+      "violations": [
+        {
+          "type": "tab_switch",
+          "details": "Focus left at 2026-11-27T18:34:22.338Z"
+        }
+      ],
+      "autoSubmitted": false,
+      "transcriptText": "[12:04:21 am] 🤖 Interviewer:\nHello E2E! Really glad you're here. We've got a good session planned for you today. Let's start easy — can you just walk me through who you are and what you've been working on recently?\n\n---\n\n[12:04:22 am] 👤 Candidate:\nHi, I am an experienced product manager who enjoys collaborating with engineers and users to ship impactful software.\n\n---\n\n[12:04:22 am] 🤖 Interviewer:\nGreat intro! Appreciate you sharing that. Now, let's dive into the core questions — What motivated you to pursue a product management career, and what keeps you engaged in this role?\n\n---\n\n[12:04:22 am] 👤 Candidate:\n[Question skipped]\n\n---\n\n[12:04:22 am] 🤖 Interviewer:\nNo worries, let's move on. On a more personal note — How do you ensure your product decisions align with the company's core values and culture?\n\n---\n\n[12:04:22 am] 👤 Candidate:\nI prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.\n\n---\n\n[12:04:22 am] 🤖 Interviewer:\nGot it. I want to dig into that a little more — Can you make that concrete — what did you personally do, and what was the result?\n\n---\n\n[12:04:24 am] 👤 Candidate:\nI prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.\n\n---\n\n[12:04:24 am] 🤖 Interviewer:\nThat makes sense. I can see the path you've taken. Tell me about a time you resolved a conflict between engineering and design teams to keep a product release on schedule.\n\n---\n\n[12:04:26 am] 👤 Candidate:\nI prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.\n\n---\n\n[12:04:26 am] 🤖 Interviewer:\nRight. Let me follow up on that — Can you make that concrete — what did you personally do, and what was the result?\n\n---\n\n[12:04:28 am] 👤 Candidate:\nI prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.\n\n---\n\n[12:04:28 am] 🤖 Interviewer:\nThat's a great example, I appreciate the detail. Describe a situation where you received critical feedback on a roadmap you championed. How did you respond and what changes did you implement?\n\n---\n\n[12:04:30 am] 👤 Candidate:\nI prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.\n\n---\n\n[12:04:30 am] 🤖 Interviewer:\nGot it. I want to dig into that a little more — Can you make that concrete — what did you personally do, and what was the result?\n\n---\n\n[12:04:32 am] 👤 Candidate:\nI prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.\n\n---\n\n[12:04:32 am] 🤖 Interviewer:\nThat's all from my side. Really enjoyed chatting with you today. Your report will be ready in just a moment!\n",
+      "reportVersion": 2,
+      "aiStatus": "fallback",
+      "aiEngine": null,
+      "aiGeneratedAt": null,
+      "updatedAt": "2026-11-27T18:34:32.428Z"
+    },
+    {
+      "interviewId": "6b09cd99000e629c4bf1efa8",
+      "_id": "6b09cda8001010b815516c90",
+      "id": "6b09cda8001010b815516c90",
+      "userId": "6b09cd9200e4a01ca2e1ca90",
+      "role": "Product Manager",
+      "candidateName": "E2E Candidate",
+      "jobTitle": "",
+      "experienceLevel": "mid",
+      "techStack": [],
+      "interviewType": "hr",
+      "difficulty": "medium",
+      "targetDuration": 30,
+      "startedAt": "2026-11-27T18:36:14.255Z",
+      "completedAt": "2026-11-27T18:36:24.909Z",
+      "appliedFor": {
+        "role": "Product Manager",
+        "jobTitle": "",
+        "experienceLevel": "mid",
+        "techStack": [],
+        "interviewType": "hr",
+        "difficulty": "medium",
+        "targetDuration": 30,
+        "company": "",
+        "yearsOfExperience": 4,
+        "resume": {
+          "headline": "Product Manager",
+          "summary": "Product Manager with about 4 years of experience. Works with Agile",
+          "skills": [
+            "Agile"
+          ],
+          "experience": [],
+          "projects": [],
+          "education": [],
+          "yearsExperience": 4
+        },
+        "calibration": []
+      },
+      "overallScore": 4.1,
+      "communicationScore": 4.1,
+      "technicalScore": null,
+      "problemSolvingScore": null,
+      "hrScore": 4.1,
+      "codeQualityScore": null,
+      "scoreNotes": {
+        "overall": "Mean of 4 evaluated questions, excluding the warm-up introduction.",
+        "technical": "No technical questions in this round.",
+        "communication": "Mean of 4 HR/behavioural responses.",
+        "problemSolving": "No problem-solving evidence in this round.",
+        "hr": "Mean of 4 HR/behavioural questions.",
+        "codeQuality": "No code submissions in this round."
+      },
+      "strengths": [
+        "Clear communication and relevant evidence in Culture Fit — Q3 · Culture Fit",
+        "Clear communication and relevant evidence in Teamwork — Q4 · Teamwork",
+        "Clear communication and relevant evidence in Feedback & Conflict Resolution — Q5 · Feedback & Conflict Resolution"
+      ],
+      "weaknesses": [
+        "Question skipped — no evidence to assess. — Q2 · Motivation",
+        "Could make the example more concrete with actions, numbers, and reflection for Culture Fit — Q3 · Culture Fit",
+        "Could make the example more concrete with actions, numbers, and reflection for Teamwork — Q4 · Teamwork",
+        "Could make the example more concrete with actions, numbers, and reflection for Feedback & Conflict Resolution — Q5 · Feedback & Conflict Resolution"
+      ],
+      "overallFeedback": "The candidate completed 5 of 5 questions in this hr round for the Product Manager role in 0m 11s against a 30-minute target. Evaluated answers average 4.1/10 across 4 substantive questions, with 3 of 3 follow-up probes answered. The strongest evidence came from Culture Fit (5.5/10 across Q3), where the evaluator noted: Could make the example more concrete with actions, numbers, and reflection for Culture Fit The clearest gap was Motivation (0/10 across Q2): Question skipped — no evidence to assess. 1 question was skipped and scored 0, which lowers the overall average. Recommendation: No Hire.",
+      "recommendation": "no_hire",
+      "recommendationRationale": "Overall 4.1/10 from 4 scored questions, strongest in Culture Fit (5.5/10) and weakest in Motivation (0/10).",
+      "improvementAreas": [
+        "Revisit Motivation (0/10 across Q2): Question skipped — no evidence to assess. Re-answer Q2 and compare it with the model answer.",
+        "Revisit Culture Fit (5.5/10 across Q3): Could make the example more concrete with actions, numbers, and reflection for Culture Fit Re-answer Q3 and compare it with the model answer.",
+        "Revisit Teamwork (5.5/10 across Q4): Could make the example more concrete with actions, numbers, and reflection for Teamwork Re-answer Q4 and compare it with the model answer.",
+        "1 question was skipped and scored 0. Practise time-boxing: state your structure in the first 20 seconds, then fill in detail."
+      ],
+      "topicsToStudy": [
+        "Motivation",
+        "Culture Fit",
+        "Teamwork",
+        "Feedback & Conflict Resolution"
+      ],
+      "skillBreakdown": [
+        {
+          "skill": "Culture Fit",
+          "score": 5.5,
+          "questionCount": 1,
+          "questionRefs": [
+            "Q3"
+          ],
+          "verdict": "Developing",
+          "evidence": "Could make the example more concrete with actions, numbers, and reflection for Culture Fit"
+        },
+        {
+          "skill": "Teamwork",
+          "score": 5.5,
+          "questionCount": 1,
+          "questionRefs": [
+            "Q4"
+          ],
+          "verdict": "Developing",
+          "evidence": "Could make the example more concrete with actions, numbers, and reflection for Teamwork"
+        },
+        {
+          "skill": "Feedback & Conflict Resolution",
+          "score": 5.5,
+          "questionCount": 1,
+          "questionRefs": [
+            "Q5"
+          ],
+          "verdict": "Developing",
+          "evidence": "Could make the example more concrete with actions, numbers, and reflection for Feedback & Conflict Resolution"
+        },
+        {
+          "skill": "Motivation",
+          "score": 0,
+          "questionCount": 1,
+          "questionRefs": [
+            "Q2"
+          ],
+          "verdict": "Needs work",
+          "evidence": "Question skipped — no evidence to assess."
+        }
+      ],
+      "session": {
+        "totalQuestions": 5,
+        "reviewedQuestions": 5,
+        "answeredQuestions": 4,
+        "skippedQuestions": 1,
+        "scoredAnswers": 7,
+        "followUpQuestions": 3,
+        "followUpAnswers": 3,
+        "codeSubmissions": 0,
+        "totalWords": 144,
+        "avgWordsPerMainAnswer": 20,
+        "totalTimeTaken": 11,
+        "avgSecondsPerQuestion": 2,
+        "targetDuration": 30,
+        "hintsUsed": 0,
+        "repeatsRequested": 0,
+        "clarificationsRequested": 0,
+        "violations": 2,
+        "autoSubmitted": false
+      },
+      "questionBreakdown": [
+        {
+          "questionId": "q_intro",
+          "question": "Hello E2E! Really glad you're here. We've got a good session planned for you today. Let's start easy — can you just walk me through who you are and what you've been working on recently?",
+          "topic": "Self Introduction",
+          "questionType": "hr",
+          "difficulty": "easy",
+          "score": 8,
+          "status": "completed",
+          "index": 1,
+          "isIntro": true,
+          "feedback": "Great introduction! Communicated background, technical projects, and career focus clearly. Try to highlight specific impactful projects and technologies in future introductions.",
+          "idealAnswer": "A great self-introduction outlines education/background, core technical stack, recent project highlights, and motivation for the role.",
+          "userAnswer": "Hi, I am an experienced product manager who enjoys collaborating with engineers and users to ship impactful software.",
+          "userCode": "",
+          "timeTaken": 0,
+          "followupCount": 0,
+          "strengths": [
+            "Confident communication and clear overview of technical background"
+          ],
+          "weaknesses": [
+            "Could highlight key metrics or architectural highlights"
+          ],
+          "answerCount": 1,
+          "codeCount": 0,
+          "turns": [
+            {
+              "kind": "main",
+              "question": "Hello E2E! Really glad you're here. We've got a good session planned for you today. Let's start easy — can you just walk me through who you are and what you've been working on recently?",
+              "answer": "Hi, I am an experienced product manager who enjoys collaborating with engineers and users to ship impactful software.",
+              "code": "",
+              "score": 8,
+              "askedAt": "2026-11-27T18:36:14.790Z"
+            }
+          ]
+        },
+        {
+          "questionId": "q1",
+          "question": "What attracted you to product management and why are you interested in this role?",
+          "topic": "Motivation",
+          "questionType": "hr",
+          "difficulty": "easy",
+          "score": 0,
+          "status": "skipped",
+          "index": 2,
+          "isIntro": false,
+          "feedback": "Question skipped by candidate. Skipped questions score 0/10.",
+          "idealAnswer": "Passion for solving user problems; enjoys cross‑functional collaboration; aligns with company mission; seeks impact on product vision.",
+          "userAnswer": "[Question skipped by candidate]",
+          "userCode": "",
+          "timeTaken": 0,
+          "followupCount": 0,
+          "strengths": [],
+          "weaknesses": [
+            "Question skipped — no evidence to assess."
+          ],
+          "answerCount": 0,
+          "codeCount": 0,
+          "turns": []
+        },
+        {
+          "questionId": "q3",
+          "question": "How do you ensure your product decisions reflect both customer needs and company values?",
+          "topic": "Culture Fit",
+          "questionType": "hr",
+          "difficulty": "medium",
+          "score": 5.5,
+          "status": "completed",
+          "index": 3,
+          "isIntro": false,
+          "feedback": "A starting point on Culture Fit, but the example needs more substance. The answer stayed general. Add the situation, what you personally did, and the measurable result.",
+          "idealAnswer": "Conducts user research; aligns roadmap with mission; consults leadership; balances ROI with ethical considerations; documents rationale.",
+          "userAnswer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "userCode": "",
+          "timeTaken": 3,
+          "followupCount": 1,
+          "strengths": [
+            "Clear communication and relevant evidence in Culture Fit"
+          ],
+          "weaknesses": [
+            "Could make the example more concrete with actions, numbers, and reflection for Culture Fit"
+          ],
+          "answerCount": 2,
+          "codeCount": 0,
+          "turns": [
+            {
+              "kind": "main",
+              "question": "How do you ensure your product decisions reflect both customer needs and company values?",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": "",
+              "score": 5.5,
+              "askedAt": "2026-11-27T18:36:15.077Z"
+            },
+            {
+              "kind": "followup",
+              "question": "Got it. I want to dig into that a little more — Can you make that concrete — what did you personally do, and what was the result?",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": "",
+              "score": 5.5,
+              "askedAt": "2026-11-27T18:36:17.493Z"
+            }
+          ]
+        },
+        {
+          "questionId": "q2",
+          "question": "Tell me about a time you led a cross‑functional team to deliver a product feature on schedule. What was your role and the outcome?",
+          "topic": "Teamwork",
+          "questionType": "behavioral",
+          "difficulty": "medium",
+          "score": 5.5,
+          "status": "completed",
+          "index": 4,
+          "isIntro": false,
+          "feedback": "A starting point on Teamwork, but the example needs more substance. The answer stayed general. Add the situation, what you personally did, and the measurable result.",
+          "idealAnswer": "Defined clear goals; facilitated daily stand‑ups; removed blockers; coordinated stakeholders; delivered feature on time; received positive user feedback.",
+          "userAnswer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "userCode": "",
+          "timeTaken": 4,
+          "followupCount": 1,
+          "strengths": [
+            "Clear communication and relevant evidence in Teamwork"
+          ],
+          "weaknesses": [
+            "Could make the example more concrete with actions, numbers, and reflection for Teamwork"
+          ],
+          "answerCount": 2,
+          "codeCount": 0,
+          "turns": [
+            {
+              "kind": "main",
+              "question": "Tell me about a time you led a cross‑functional team to deliver a product feature on schedule. What was your role and the outcome?",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": "",
+              "score": 5.5,
+              "askedAt": "2026-11-27T18:36:19.307Z"
+            },
+            {
+              "kind": "followup",
+              "question": "Makes sense. How about this — Can you make that concrete — what did you personally do, and what was the result?",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": "",
+              "score": 5.5,
+              "askedAt": "2026-11-27T18:36:21.158Z"
+            }
+          ]
+        },
+        {
+          "questionId": "q4",
+          "question": "Describe a situation where you received critical feedback on a product decision. How did you respond and what changes did you implement?",
+          "topic": "Feedback & Conflict Resolution",
+          "questionType": "behavioral",
+          "difficulty": "hard",
+          "score": 5.5,
+          "status": "completed",
+          "index": 5,
+          "isIntro": false,
+          "feedback": "A starting point on Feedback & Conflict Resolution, but the example needs more substance. The answer stayed general. Add the situation, what you personally did, and the measurable result.",
+          "idealAnswer": "Listened without defensiveness; sought specifics; analyzed data; adjusted feature scope; communicated changes; improved stakeholder trust.",
+          "userAnswer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+          "userCode": "",
+          "timeTaken": 4,
+          "followupCount": 1,
+          "strengths": [
+            "Clear communication and relevant evidence in Feedback & Conflict Resolution"
+          ],
+          "weaknesses": [
+            "Could make the example more concrete with actions, numbers, and reflection for Feedback & Conflict Resolution"
+          ],
+          "answerCount": 2,
+          "codeCount": 0,
+          "turns": [
+            {
+              "kind": "main",
+              "question": "Describe a situation where you received critical feedback on a product decision. How did you respond and what changes did you implement?",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": "",
+              "score": 5.5,
+              "askedAt": "2026-11-27T18:36:23.075Z"
+            },
+            {
+              "kind": "followup",
+              "question": "Makes sense. How about this — Can you make that concrete — what did you personally do, and what was the result?",
+              "answer": "I prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.",
+              "code": "",
+              "score": 5.5,
+              "askedAt": "2026-11-27T18:36:24.909Z"
+            }
+          ]
+        }
+      ],
+      "totalTimeTaken": 11,
+      "averageTimePerQuestion": 2,
+      "violationCount": 2,
+      "violations": [
+        {
+          "type": "tab_switch",
+          "details": "Focus left at 2026-11-27T18:36:14.667Z"
+        },
+        {
+          "type": "no_face",
+          "details": "no face held for 3.8s"
+        }
+      ],
+      "autoSubmitted": false,
+      "transcriptText": "[12:06:14 am] 🤖 Interviewer:\nHello E2E! Really glad you're here. We've got a good session planned for you today. Let's start easy — can you just walk me through who you are and what you've been working on recently?\n\n---\n\n[12:06:14 am] 👤 Candidate:\nHi, I am an experienced product manager who enjoys collaborating with engineers and users to ship impactful software.\n\n---\n\n[12:06:14 am] 🤖 Interviewer:\nThanks for introducing yourself! Great to learn more about your background. Let's dive right into our first technical question — What attracted you to product management and why are you interested in this role?\n\n---\n\n[12:06:14 am] 👤 Candidate:\n[Question skipped]\n\n---\n\n[12:06:14 am] 🤖 Interviewer:\nNo worries, let's move on. Switching gears a bit — How do you ensure your product decisions reflect both customer needs and company values?\n\n---\n\n[12:06:15 am] 👤 Candidate:\nI prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.\n\n---\n\n[12:06:15 am] 🤖 Interviewer:\nGot it. I want to dig into that a little more — Can you make that concrete — what did you personally do, and what was the result?\n\n---\n\n[12:06:17 am] 👤 Candidate:\nI prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.\n\n---\n\n[12:06:17 am] 🤖 Interviewer:\nNice, I like how you've framed that. Tell me about a time you led a cross‑functional team to deliver a product feature on schedule. What was your role and the outcome?\n\n---\n\n[12:06:19 am] 👤 Candidate:\nI prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.\n\n---\n\n[12:06:19 am] 🤖 Interviewer:\nMakes sense. How about this — Can you make that concrete — what did you personally do, and what was the result?\n\n---\n\n[12:06:21 am] 👤 Candidate:\nI prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.\n\n---\n\n[12:06:21 am] 🤖 Interviewer:\nNice — that kind of hands-on experience is exactly what we look for. Describe a situation where you received critical feedback on a product decision. How did you respond and what changes did you implement?\n\n---\n\n[12:06:23 am] 👤 Candidate:\nI prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.\n\n---\n\n[12:06:23 am] 🤖 Interviewer:\nMakes sense. How about this — Can you make that concrete — what did you personally do, and what was the result?\n\n---\n\n[12:06:24 am] 👤 Candidate:\nI prioritize roadmap items by balancing customer impact, technical risk, and measurable business outcomes with clear stakeholder alignment and measurable KPIs.\n\n---\n\n[12:06:24 am] 🤖 Interviewer:\nAnd we're done! Thank you for a really engaging conversation. I'll have your full performance report ready shortly.\n",
+      "reportVersion": 2,
+      "aiStatus": "fallback",
+      "aiEngine": null,
+      "aiGeneratedAt": null,
+      "updatedAt": "2026-11-27T18:36:24.953Z"
     }
   ],
   "InterviewTemplate": [],

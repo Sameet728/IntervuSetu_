@@ -82,7 +82,6 @@ function getDynamicFollowupLimit({ score, userAnswer = "", code = null, question
 
   // 1. Never follow up on warm-up / intro questions
   if (
-    qType === "hr" ||
     qType === "intro" ||
     questionData?.questionId === "q_intro" ||
     questionData?.topic === "Self Introduction" ||
@@ -130,7 +129,7 @@ function getDynamicFollowupLimit({ score, userAnswer = "", code = null, question
   if (pacing.urgency === "normal") {
     // Coding questions: 1 follow-up max (e.g. edge cases/complexity)
     if (qType === "code") return 1;
-    // Theory / System Design: 1 follow-up if score < 8.8
+    // Theory / System Design / HR / Behavioural: 1 follow-up if score < 8.8
     if (score < 8.8) return 1;
     return 0;
   }
@@ -192,7 +191,6 @@ const processAnswer = async (interview, questionData, userAnswer, code = null) =
     const isIntro =
       questionData.questionId === "q_intro" ||
       questionData.topic === "Self Introduction" ||
-      questionData.questionType === "hr" ||
       questionData.questionType === "intro" ||
       /(introduce yourself|tell me about yourself|your background|who you are)/i.test(questionData.question || "");
 
@@ -283,7 +281,6 @@ const processAnswer = async (interview, questionData, userAnswer, code = null) =
     const isIntro =
       questionData?.questionId === "q_intro" ||
       questionData?.topic === "Self Introduction" ||
-      questionData?.questionType === "hr" ||
       /(introduce yourself|tell me about yourself|your background|who you are)/i.test(questionData?.question || "");
     const wordCount = (userAnswer || "").split(/\s+/).filter(Boolean).length;
     const score = isIntro ? (wordCount >= 20 ? 8.5 : 7.5) : (wordCount > 50 ? 7.5 : wordCount > 20 ? 6.5 : 5);
@@ -294,6 +291,11 @@ const processAnswer = async (interview, questionData, userAnswer, code = null) =
       score,
       shortFeedback: isIntro ? "Introduction recorded." : "Answer received and recorded.",
       brutalFeedback: isIntro ? "Clear overview of background." : "Consider providing more structured detail with concrete examples.",
+      crossQuestion: isIntro
+        ? ""
+        : (questionData.questionType === "hr" || questionData.questionType === "behavioral"
+          ? "Can you make that concrete — what did you personally do, and what was the result?"
+          : "What trade-offs or failure modes would you consider for this approach?"),
       strength: isIntro ? "Clear articulation of background" : "Attempted to address the question",
       weakness: isIntro ? "Could highlight key metrics" : "Could add more depth with specific examples",
       idealAnswer: isIntro ? "A strong introduction clearly summarizes education, core tech stack, and key project impacts." : "A comprehensive answer covers the mechanism, trade-offs, edge cases, and best practices.",
@@ -327,21 +329,33 @@ const getFollowupQuestion = async (
   code = null,
   previousFollowups = [],
   contextSummary = "",
-  pacing = null
+  pacing = null,
+  interviewContext = {},
+  options = {}
 ) => {
   const result = await generateFollowup({
     question: questionData.question,
     questionType: questionData.questionType,
+    interviewType: interviewContext.interviewType,
+    role: interviewContext.role,
+    techStack: interviewContext.techStack,
     userAnswer,
     code,
     previousFollowups,
     contextSummary,
     pacing,
+    onToken: options.onToken,
   });
 
   // Handle both string return (old fallback) and object return (LangChain)
   if (typeof result === "string") return result;
   if (result && result.followupQuestion) return result.followupQuestion;
+  const isPeopleRound = questionData.questionType === "hr" || questionData.questionType === "behavioral";
+  if (isPeopleRound) {
+    return pacing?.targetFollowupSize === "short"
+      ? "In one sentence, what did you personally do there?"
+      : "Can you make that concrete — what did you specifically do, and what changed as a result?";
+  }
   return pacing?.targetFollowupSize === "short"
     ? "In one sentence, what is the primary architectural trade-off here?"
     : "Can you elaborate on your approach and walk me through your reasoning in more detail?";

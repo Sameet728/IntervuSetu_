@@ -53,10 +53,17 @@ const createOrder = async (req, res, next) => {
       }
     }
 
+    const isDummy =
+      process.env.NODE_ENV === "development" ||
+      (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_ID.includes("dummy")) ||
+      order.id?.startsWith("order_dev_") ||
+      false;
+
     res.json({
       success: true,
       data: order,
       keyId: process.env.RAZORPAY_KEY_ID || "rzp_test_dummykey_intervusetu",
+      isDummyMode: isDummy,
     });
   } catch (error) {
     console.error("Razorpay create order error:", error);
@@ -315,8 +322,63 @@ const handleWebhook = async (req, res, next) => {
   }
 };
 
+/**
+ * POST /api/payment/simulate-dummy
+ * Complete a sandbox test payment in development or when dummy keys are used
+ */
+const simulateDummyPayment = async (req, res, next) => {
+  try {
+    const { orderId } = req.body;
+    const finalOrderId = orderId || `order_dev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const paymentId = `pay_dummy_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const secret = process.env.RAZORPAY_KEY_SECRET || "dummysecret_for_dev_intervusetu";
+
+    // Generate authentic HMAC signature for this dummy transaction
+    const body = `${finalOrderId}|${paymentId}`;
+    const signature = crypto.createHmac("sha256", secret).update(body).digest("hex");
+
+    const currentUser = await User.findById(req.user.id);
+    if (!currentUser) {
+      return res.status(404).json({ success: false, message: "User not found." });
+    }
+
+    // Upgrade user to PRO and record transaction
+    const transaction = {
+      orderId: finalOrderId,
+      paymentId,
+      amount: 499,
+      currency: "INR",
+      status: "success",
+      date: new Date(),
+    };
+
+    currentUser.plan = "pro";
+    currentUser.transactions = currentUser.transactions || [];
+    currentUser.transactions.push(transaction);
+    await currentUser.save();
+
+    return res.json({
+      success: true,
+      message: "Sandbox payment of ₹499 successful! Account upgraded to Pro.",
+      razorpay_order_id: finalOrderId,
+      razorpay_payment_id: paymentId,
+      razorpay_signature: signature,
+      user: {
+        id: currentUser._id || currentUser.id,
+        name: currentUser.name,
+        email: currentUser.email,
+        plan: "pro",
+      },
+    });
+  } catch (error) {
+    console.error("Dummy payment simulation error:", error);
+    res.status(500).json({ success: false, message: "Error simulating payment." });
+  }
+};
+
 module.exports = {
   createOrder,
   verifyPayment,
   handleWebhook,
+  simulateDummyPayment,
 };

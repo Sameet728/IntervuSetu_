@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import Navbar from '../components/layout/Navbar'
 import { Badge, Button, IconButton, SegmentedControl, StatusBadge, Tabs } from '../components/ui/index'
 import { usePageEnter } from '../motion/hooks'
+import { API_BASE_URL, API_HOST_URL } from '../api/axios'
 import {
   Cpu, Zap, Send, RotateCcw, Copy, Check, Volume2, VolumeX,
   Sparkles, Sliders, Server, Activity, ShieldCheck, AlertCircle,
@@ -146,25 +147,35 @@ export default function QwenTestPage() {
       return `http://127.0.0.1:5001${path}`
     }
     // Node.js proxy route:
-    if (path === '/ai/chat') return 'http://localhost:5000/api/audio/local-ai/chat'
-    if (path === '/interview/evaluate') return 'http://localhost:5000/api/audio/local-ai/evaluate'
-    if (path === '/interview/cross-question') return 'http://localhost:5000/api/audio/local-ai/cross-question'
+    if (path === '/ai/chat') return `${API_BASE_URL}/audio/local-ai/chat`
+    if (path === '/interview/evaluate') return `${API_BASE_URL}/audio/local-ai/evaluate`
+    if (path === '/interview/cross-question') return `${API_BASE_URL}/audio/local-ai/cross-question`
     return `http://127.0.0.1:5001${path}`
   }
 
   const checkHealth = async () => {
     setServerStatus(prev => ({ ...prev, checking: true }))
     try {
-      const targetUrl = activeEndpointMode === 'direct'
+      let targetUrl = activeEndpointMode === 'direct'
         ? 'http://127.0.0.1:5001/health'
-        : 'http://localhost:5000/api/audio/whistle/status'
+        : `${API_BASE_URL}/audio/whistle/status`
 
-      const res = await fetch(targetUrl, { signal: AbortSignal.timeout(2500) })
-      if (res.ok) {
+      let res
+      try {
+        res = await fetch(targetUrl, { signal: AbortSignal.timeout(2000) })
+      } catch (e) {
+        if (activeEndpointMode === 'direct') {
+          targetUrl = `${API_BASE_URL}/audio/whistle/status`
+          res = await fetch(targetUrl, { signal: AbortSignal.timeout(2000) })
+          setActiveEndpointMode('proxy')
+        } else {
+          throw e
+        }
+      }
+
+      if (res && res.ok) {
         const data = await res.json()
-        const isReady = activeEndpointMode === 'direct'
-          ? (data.llm && data.llm.ready)
-          : (data.available && data.llm && data.llm.ready !== false)
+        const isReady = (data.llm && data.llm.ready !== false) || data.available
 
         setServerStatus({
           checking: false,
@@ -172,7 +183,7 @@ export default function QwenTestPage() {
           modelName: (data.llm && data.llm.model) || 'qwen2.5-0.5b-instruct-q4_k_m',
           sizeMb: (data.llm && data.llm.size_mb) || 468.6,
           engine: 'llama-cpp-cpu (CPU C++)',
-          backendUrl: activeEndpointMode === 'direct' ? 'http://127.0.0.1:5001' : 'http://localhost:5000'
+          backendUrl: activeEndpointMode === 'direct' ? 'http://127.0.0.1:5001' : API_HOST_URL
         })
         return
       }
@@ -183,7 +194,8 @@ export default function QwenTestPage() {
     setServerStatus(prev => ({
       ...prev,
       checking: false,
-      available: false
+      available: false,
+      backendUrl: activeEndpointMode === 'direct' ? 'http://127.0.0.1:5001' : API_HOST_URL
     }))
   }
 
@@ -238,16 +250,35 @@ export default function QwenTestPage() {
     let streamMeta = null
 
     try {
-      const url = getApiUrl('/ai/chat')
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'text/event-stream'
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      })
+      let url = getApiUrl('/ai/chat')
+      let res
+      try {
+        res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'text/event-stream'
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        })
+      } catch (initialFetchErr) {
+        if (activeEndpointMode === 'direct') {
+          url = `${API_BASE_URL}/audio/local-ai/chat`
+          res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'text/event-stream'
+            },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          })
+          setActiveEndpointMode('proxy')
+        } else {
+          throw initialFetchErr
+        }
+      }
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}))

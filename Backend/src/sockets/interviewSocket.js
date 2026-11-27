@@ -12,6 +12,7 @@ const {
   repeatQuestion,
   provideHint,
   clarifyQuestion,
+  autoSubmitInterview,
 } = require("../services/interviewService");
 const { handleCandidateInteraction } = require("../services/geminiService");
 const Interview = require("../models/Interview");
@@ -53,6 +54,68 @@ const send = (ws, type, payload) => {
   if (ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({ type, payload, timestamp: new Date().toISOString() }));
   }
+};
+
+// ── Focus-loss enforcement ───────────────────────────────────────────
+// The client tells us when the interview tab/window loses focus. The
+// candidate gets a strict 10 seconds to return; the server owns the timer
+// so background-tab throttling can never stretch the grace period.
+const FOCUS_GRACE_MS = 10_000;
+const focusPenalties = new Map(); // interviewId → { timer, startedAt, deadline, ... }
+
+const clearFocusPenalty = (interviewId) => {
+  const entry = focusPenalties.get(interviewId);
+  if (!entry) return null;
+  clearTimeout(entry.timer);
+  focusPenalties.delete(interviewId);
+  return entry;
+};
+
+const scheduleFocusPenalty = (interviewId, violationType, counts = {}, fallbackSocket = null) => {
+  const existing = focusPenalties.get(interviewId);
+  if (existing) return existing;
+
+  const startedAt = Date.now();
+  const entry = {
+    startedAt,
+    deadline: startedAt + FOCUS_GRACE_MS,
+    violationType,
+    violationCount: counts.violationCount,
+    maxViolations: counts.maxViolations,
+    timer: null,
+  };
+
+  entry.timer = setTimeout(async () => {
+    focusPenalties.delete(interviewId);
+    try {
+      const result = await autoSubmitInterview(
+        interviewId,
+        `Focus was not restored within ${FOCUS_GRACE_MS / 1000} seconds`
+      );
+      if (!result?.autoSubmitted) return;
+
+      const target = activeSessions.get(interviewId) || fallbackSocket;
+      if (target && target.readyState === WebSocket.OPEN) {
+        send(target, "INTERVIEW_AUTO_SUBMITTED", {
+          message: `Interview submitted automatically — you did not return within ${FOCUS_GRACE_MS / 1000} seconds.`,
+          reason: "focus_lost",
+          violationType,
+          violationCount: result.violationCount,
+          maxViolations: result.maxViolations,
+          graceMs: FOCUS_GRACE_MS,
+        });
+        setTimeout(() => {
+          try { target.close(1000, "Auto submitted"); } catch { /* already closed */ }
+        }, 1500);
+      }
+    } catch (error) {
+      console.error("Focus auto-submit error:", error.message);
+    }
+  }, FOCUS_GRACE_MS);
+  entry.timer.unref?.();
+
+  focusPenalties.set(interviewId, entry);
+  return entry;
 };
 
 /**
@@ -139,6 +202,9 @@ const initializeSocket = (server) => {
         switch (type) {
           // ── START INTERVIEW ──────────────────────────────────────
           case "START_INTERVIEW": {
+            // Returning after a short disconnect/reload cancels the pending
+            // focus grace timer — the candidate is back in the room.
+            clearFocusPenalty(interviewId);
             const result = await startInterview(interviewId, payload.candidateName);
             send(ws, "INTERVIEW_STARTED", {
               greeting: result.greeting,
@@ -248,13 +314,48 @@ const initializeSocket = (server) => {
 
               // 2. Candidate submitted a technical answer / code
               send(ws, "PROCESSING", { message: "Evaluating your answer..." });
-              const result = await submitAnswer(interviewId, userAnswer, code);
+
+              // Progressive protocol: feedback arrives as soon as evaluation
+              // finishes, and a follow-up question streams token-by-token.
+              let followupStreamOpen = false;
+              const streamEvents = {
+                onEvaluation: (evaluation) => {
+                  send(ws, "AI_EVALUATION", evaluation);
+                },
+                onFollowupStart: (meta) => {
+                  followupStreamOpen = true;
+                  send(ws, "FOLLOWUP_STREAM_START", meta || {});
+                },
+                onFollowupDelta: (delta) => {
+                  if (delta) send(ws, "FOLLOWUP_STREAM_DELTA", { delta });
+                },
+                onFollowupEnd: (question) => {
+                  if (!followupStreamOpen) return;
+                  send(ws, "FOLLOWUP_STREAM_END", { question: question || "" });
+                  followupStreamOpen = false;
+                },
+              };
+
+              let result;
+              try {
+                result = await submitAnswer(interviewId, userAnswer, code, streamEvents);
+              } catch (submitError) {
+                // Never leave the client waiting for a stream tail that will
+                // not arrive; finalize it so speech ends and the mic reopens.
+                if (followupStreamOpen) {
+                  send(ws, "FOLLOWUP_STREAM_END", { question: "", aborted: true });
+                  followupStreamOpen = false;
+                }
+                throw submitError;
+              }
+
               console.log(`✅ Answer processed, action: ${result.action}`);
 
               if (result.action === "followup") {
                 send(ws, "FOLLOWUP_QUESTION", {
                   question: result.followupQuestion,
                   evaluation: result.evaluation,
+                  streamed: Boolean(result.streamed),
                 });
               } else if (result.action === "next") {
                 send(ws, "NEXT_QUESTION", {
@@ -380,6 +481,151 @@ const initializeSocket = (server) => {
             break;
           }
 
+          // ── FOCUS LOST — start the 10s return window ─────────────
+          case "PROCTORING_FOCUS_LOST": {
+            const violationType = ["tab_switch", "focus_lost"].includes(payload.violationType)
+              ? payload.violationType
+              : "focus_lost";
+
+            const existing = focusPenalties.get(interviewId);
+            if (existing) {
+              // Do not record twice or extend the window for duplicate events
+              send(ws, "FOCUS_GRACE_STARTED", {
+                graceMs: Math.max(0, existing.deadline - Date.now()),
+                deadline: existing.deadline,
+                violationType: existing.violationType,
+                violationCount: existing.violationCount,
+                maxViolations: existing.maxViolations,
+                alreadyActive: true,
+                warning: `Return to the interview tab. Your test auto-submits when the timer ends.`,
+              });
+              break;
+            }
+
+            const result = await recordViolation(
+              interviewId,
+              violationType,
+              payload.details || "Focus left during interview"
+            );
+
+            if (!result) {
+              const iv = await Interview.findById(interviewId).select("status violationCount").lean();
+              if (iv?.status === "auto_submitted") {
+                send(ws, "INTERVIEW_AUTO_SUBMITTED", {
+                  message: "This interview was already submitted automatically.",
+                  reason: "focus_lost",
+                  violationCount: iv.violationCount || 0,
+                });
+              } else {
+                send(ws, "error", { message: "Interview is no longer active" });
+              }
+              break;
+            }
+
+            if (result.autoSubmitted) {
+              send(ws, "VIOLATION_RECORDED", {
+                violationCount: result.violationCount,
+                remainingChances: result.remainingChances,
+                maxViolations: result.maxViolations,
+                warning: `⚠️ Warning ${result.violationCount}/${result.maxViolations}: ${getViolationMessage(violationType)}`,
+                violationType,
+              });
+              send(ws, "INTERVIEW_AUTO_SUBMITTED", {
+                message: "Interview auto-submitted due to repeated proctoring violations.",
+                reason: "violation_limit",
+                violationCount: result.violationCount,
+              });
+              ws.close(1000, "Auto submitted");
+              break;
+            }
+
+            const penalty = scheduleFocusPenalty(interviewId, violationType, result, ws);
+            send(ws, "FOCUS_GRACE_STARTED", {
+              graceMs: Math.max(0, penalty.deadline - Date.now()),
+              deadline: penalty.deadline,
+              violationType,
+              violationCount: result.violationCount,
+              maxViolations: result.maxViolations,
+              remainingChances: result.remainingChances,
+              warning: `You left the interview. Return within ${FOCUS_GRACE_MS / 1000} seconds or your test will be submitted automatically.`,
+            });
+            break;
+          }
+
+          // ── FOCUS RESTORED — cancel the window if still in time ──
+          case "PROCTORING_FOCUS_RESTORED": {
+            const penalty = focusPenalties.get(interviewId);
+            const awayMs = penalty ? Date.now() - penalty.startedAt : 0;
+
+            if (penalty && awayMs >= FOCUS_GRACE_MS) {
+              clearFocusPenalty(interviewId);
+              const result = await autoSubmitInterview(
+                interviewId,
+                `Returned ${(awayMs / 1000).toFixed(1)}s after losing focus (limit ${FOCUS_GRACE_MS / 1000}s)`
+              );
+              if (result?.autoSubmitted) {
+                send(ws, "INTERVIEW_AUTO_SUBMITTED", {
+                  message: "You returned after the 10-second window — the interview was submitted.",
+                  reason: "focus_lost",
+                  violationCount: result.violationCount,
+                  maxViolations: result.maxViolations,
+                  graceMs: FOCUS_GRACE_MS,
+                });
+                setTimeout(() => {
+                  try { ws.close(1000, "Auto submitted"); } catch { /* already closed */ }
+                }, 1500);
+              }
+              break;
+            }
+
+            if (penalty) clearFocusPenalty(interviewId);
+
+            const iv = await Interview.findById(interviewId).select("status violationCount").lean();
+            if (iv?.status === "auto_submitted") {
+              send(ws, "INTERVIEW_AUTO_SUBMITTED", {
+                message: "This interview was already submitted automatically.",
+                reason: "focus_lost",
+                violationCount: iv.violationCount || 0,
+              });
+              break;
+            }
+
+            send(ws, "FOCUS_RESTORED", {
+              returnedInMs: awayMs,
+              graceMs: FOCUS_GRACE_MS,
+              violationCount: penalty?.violationCount ?? iv?.violationCount ?? null,
+              maxViolations: penalty?.maxViolations ?? null,
+              message: penalty
+                ? `Welcome back. You were away for ${(awayMs / 1000).toFixed(1)} seconds — this has been logged.`
+                : "Focus restored.",
+            });
+            break;
+          }
+
+          // ── FOCUS WINDOW EXPIRED (client-side fallback) ──────────
+          case "PROCTORING_FOCUS_TIMEOUT": {
+            clearFocusPenalty(interviewId);
+            const result = await autoSubmitInterview(
+              interviewId,
+              `Focus was not restored within ${FOCUS_GRACE_MS / 1000} seconds`
+            );
+            if (result?.autoSubmitted) {
+              send(ws, "INTERVIEW_AUTO_SUBMITTED", {
+                message: "Interview submitted automatically — the focus-return window expired.",
+                reason: "focus_lost",
+                violationCount: result.violationCount,
+                maxViolations: result.maxViolations,
+                graceMs: FOCUS_GRACE_MS,
+              });
+              setTimeout(() => {
+                try { ws.close(1000, "Auto submitted"); } catch { /* already closed */ }
+              }, 1200);
+            } else {
+              send(ws, "error", { message: "Interview is no longer active" });
+            }
+            break;
+          }
+
           // ── TIMER HEARTBEAT ──────────────────────────────────────
           case "TIMER_UPDATE": {
             await updateQuestionTimer(
@@ -414,8 +660,26 @@ const initializeSocket = (server) => {
 
     // ── Disconnect ────────────────────────────────────────────────────
     ws.on("close", (code, reason) => {
-      activeSessions.delete(interviewId);
+      const wasActiveSocket = activeSessions.get(interviewId) === ws;
+      if (wasActiveSocket) activeSessions.delete(interviewId);
       console.log(`❌ WS closed: interview=${interviewId} code=${code}`);
+
+      if (!wasActiveSocket || !ws.isAuthenticated) return;
+
+      // A room that drops mid-interview without a focus event (tab closed,
+      // browser killed) starts the same strict return window.
+      Interview.findById(interviewId)
+        .select("status")
+        .lean()
+        .then((iv) => {
+          if (iv?.status === "active") {
+            scheduleFocusPenalty(interviewId, "focus_lost", {}, ws);
+            console.log(
+              `⏳ Interview ${interviewId} disconnected — auto-submit in ${FOCUS_GRACE_MS / 1000}s unless the candidate returns`
+            );
+          }
+        })
+        .catch(() => {});
     });
 
     ws.on("error", (err) => {
@@ -448,6 +712,9 @@ const getViolationMessage = (type) => {
   const messages = {
     no_face: "No face detected in camera",
     multiple_faces: "Multiple faces detected",
+    looking_away: "You appear to be looking away from the screen",
+    too_far: "Move closer to the camera",
+    camera_disabled: "Camera was turned off or disconnected",
     fullscreen_exit: "Fullscreen mode exited",
     tab_switch: "Tab switch detected",
     focus_lost: "Browser window lost focus",

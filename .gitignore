@@ -5,10 +5,20 @@ node_modules/
 
 # Environment variables (NEVER commit these)
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+Backend/.env*
+!Backend/.env.example
+Frontend/.env*
+!Frontend/.env.example
+Frontend/.env.production
+
+# Temporary QA artifacts & scratch screenshots
+Backend/_*
+qa-flows/
+qa-new/
+qa-proctoring/
+qa-shots/
 
 # Build outputs
 dist/

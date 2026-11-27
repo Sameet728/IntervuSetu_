@@ -26,25 +26,42 @@ const app = express();
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }, // allow static file serving
 }));
+
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  process.env.FRONTEND_URL,
+  "https://intervusetu.vercel.app",
+  "https://intervusetu.vercel.app/",
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "http://localhost:3001",
+  "http://localhost:4000",
+].filter(Boolean);
+
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
+  const normalized = origin.replace(/\/$/, "");
+  if (allowedOrigins.some(o => o.replace(/\/$/, "") === normalized)) return true;
+  // Allow all Vercel deployments (*.vercel.app)
+  if (/^https:\/\/([a-zA-Z0-9-_]+\.)?vercel\.app$/.test(normalized)) return true;
+  // Allow all Render services (*.onrender.com)
+  if (/^https:\/\/([a-zA-Z0-9-_]+\.)?onrender\.com$/.test(normalized)) return true;
+  // Allow local development ports
+  if (process.env.NODE_ENV !== "production" || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized)) return true;
+  return false;
+};
+
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (curl, Postman, mobile apps)
-    if (!origin) return callback(null, true);
-    // In dev, allow all localhost + CLIENT_URL
-    const allowed = [
-      process.env.CLIENT_URL,
-      "http://localhost:5173",
-      "http://localhost:3000",
-      "http://localhost:3001",
-      "http://localhost:4000",
-    ].filter(Boolean);
-    if (allowed.includes(origin) || process.env.NODE_ENV === "development") {
+    if (isAllowedOrigin(origin)) {
       return callback(null, true);
     }
-    return callback(new Error("CORS not allowed"));
+    console.warn(`[CORS Blocked] Request origin: ${origin}`);
+    return callback(new Error(`CORS not allowed for origin: ${origin}`));
   },
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
-  allowedHeaders: ["Content-Type", "Authorization"],
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin", "Cache-Control"],
+  exposedHeaders: ["Content-Disposition"],
   credentials: true,
 }));
 

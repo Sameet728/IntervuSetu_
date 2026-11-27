@@ -14,7 +14,7 @@ export default defineConfig({
   use: {
     actionTimeout: 0,
     trace: 'on-first-retry',
-    baseURL: 'http://localhost:5173', // frontend vite server
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173', // frontend vite server
   },
   projects: [
     {

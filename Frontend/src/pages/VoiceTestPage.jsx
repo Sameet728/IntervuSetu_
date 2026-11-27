@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { WhistleRecorder } from '../services/whistleSTT'
+import { API_BASE_URL } from '../api/axios'
 
 const SAMPLE_PROMPTS = [
   "Hello! Welcome to your technical interview. Let's start with a brief overview of your background and key projects.",
@@ -114,7 +115,7 @@ export default function VoiceTestPage() {
   const checkWhistleEngine = async () => {
     setWhistleStatus(prev => ({ ...prev, loading: true }))
     try {
-      const resp = await fetch('http://localhost:5000/api/audio/whistle/status')
+      const resp = await fetch(`${API_BASE_URL}/audio/whistle/status`)
       if (resp.ok) {
         const data = await resp.json()
         setWhistleStatus({
@@ -365,7 +366,7 @@ export default function VoiceTestPage() {
     const answerToTest = transcript.trim() || "In optimistic locking, you have a version number column on the record. When updating, you check if the version matches. If someone else changed it, your update fails and you retry."
     setQwenLoading(true)
     try {
-      const res = await fetch('http://localhost:5000/api/audio/local-ai/evaluate', {
+      const res = await fetch(`${API_BASE_URL}/audio/local-ai/evaluate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

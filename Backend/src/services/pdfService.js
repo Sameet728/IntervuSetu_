@@ -128,30 +128,9 @@ const generatePDFBuffer = async (report, user, isAptitude) => {
     });
 
   } else {
-    const metrics = ['Technical', 'Communication', 'Problem Solving', 'HR'];
-    const values = [report.technicalScore || 0, report.communicationScore || 0, report.problemSolvingScore || 0, report.hrScore || 0];
-    if (report.codeQualityScore) {
-       metrics.push('Code Quality');
-       values.push(report.codeQualityScore);
-    }
-    
-    radarChartUrl = generateQuickChartUrl({
-      type: 'radar',
-      data: {
-        labels: metrics,
-        datasets: [{ label: 'Score', data: values, backgroundColor: 'rgba(16, 185, 129, 0.2)', borderColor: 'rgb(16, 185, 129)', pointBackgroundColor: 'rgb(16, 185, 129)' }]
-      },
-      options: { scale: { ticks: { min: 0, max: 10, stepSize: 2 } }, legend: { display:false }, title: {display: true, text: 'Skills Radar'} }
-    });
-
-    barChartUrl = generateQuickChartUrl({
-       type: 'bar',
-       data: {
-         labels: metrics,
-         datasets: [{ label: 'Score', data: values, backgroundColor: ['rgba(99, 102, 241, 0.8)','rgba(16, 185, 129, 0.8)','rgba(245, 158, 11, 0.8)','rgba(239, 68, 68, 0.8)','rgba(139, 92, 246, 0.8)'] }]
-       },
-       options: { legend: { display: false }, scales: { yAxes: [{ ticks: { min: 0, max: 10 } }] }, title: {display: true, text: 'Metric Output'} }
-    });
+    // The interview template is fully self-contained (SVG score ring, CSS bars),
+    // so no remote chart images are needed. This keeps PDF generation offline
+    // and fast while preserving every data point in the document.
   }
 
   const overallScore = isAptitude ? Math.round(report.accuracy || 0) : Math.round(report.overallScore || 0);
@@ -199,10 +178,10 @@ const generatePDFBuffer = async (report, user, isAptitude) => {
     
     const browser = await puppeteer.launch(launchOptions);
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: 'networkidle0', timeout: 30000 });
+    await page.setContent(html, { waitUntil: 'load', timeout: 60000 });
     
     const pdfBuffer = await page.pdf({
-      format: 'A4',
+      preferCSSPageSize: true,
       printBackground: true,
       margin: { top: '0', bottom: '0', left: '0', right: '0' }
     });

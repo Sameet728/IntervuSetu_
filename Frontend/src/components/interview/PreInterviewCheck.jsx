@@ -2,17 +2,19 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Mic, Video, Volume2, CheckCircle2, ArrowUpRight,
-  AlertCircle, VideoOff, RefreshCw, Eye, MonitorOff, Cpu, Headphones
+  AlertCircle, VideoOff, RefreshCw, Eye, MonitorOff, Cpu, Headphones, ScanFace
 } from 'lucide-react'
 import { Badge, Button, StatusBadge } from '../ui/index'
+import { API_BASE_URL } from '../../api/axios'
 import { prefersReducedMotion } from '../../motion/setup'
 
 const INSTRUCTIONS = [
   { icon: Mic,         text: 'Speak clearly and at a normal pace' },
   { icon: Eye,         text: 'Stay visible and centred in frame' },
+  { icon: ScanFace,    text: 'One face on camera, looking at the screen' },
   { icon: Volume2,     text: 'Use headphones in a quiet room' },
   { icon: Video,       text: 'The interview runs in fullscreen — stay in it' },
-  { icon: MonitorOff,  text: 'Do not switch tabs or windows during the session' },
+  { icon: MonitorOff,  text: 'Do not switch tabs — 10 seconds away auto-submits' },
 ]
 
 export default function PreInterviewCheck({ onComplete }) {
@@ -24,7 +26,7 @@ export default function PreInterviewCheck({ onComplete }) {
   const [offlineEngineReady, setOfflineEngineReady] = useState(false)
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/audio/models/status')
+    fetch(`${API_BASE_URL}/audio/models/status`)
       .then(r => r.json())
       .then(d => {
         if (d && (d.unlimited_interviews_ready || (d.whistle?.ready && d.qwen?.ready))) {
@@ -332,9 +334,11 @@ export default function PreInterviewCheck({ onComplete }) {
             <div className="flex items-start gap-3 rounded-lg border border-warning-500/30 bg-warning-bg p-3.5">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning-500" aria-hidden />
               <div>
-                <p className="text-sm font-semibold text-warning-500">Proctoring is on</p>
+                <p className="text-sm font-semibold text-warning-500">Strict proctoring is on</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                  Leaving fullscreen, switching tabs, or hiding your face is logged as a violation.
+                  Leaving the tab or window starts a 10-second return timer — if it expires, your
+                  test is submitted automatically. Fullscreen exits are logged, and the camera
+                  checks for a missing face, multiple faces, looking away, and being too far.
                 </p>
               </div>
             </div>

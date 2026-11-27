@@ -13,3 +13,4 @@ api.interceptors.request.use((config) => {
 
 export const createOrder = () => api.post('/create-order')
 export const verifyPayment = (paymentData) => api.post('/verify', paymentData)
+export const simulateDummyPayment = (data) => api.post('/simulate-dummy', data)

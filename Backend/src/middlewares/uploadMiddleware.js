@@ -37,4 +37,20 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
 });
 
+const resumeMemoryFilter = (_req, file, cb) => {
+  const allowed = [".pdf", ".docx", ".txt", ".md", ".png", ".jpg", ".jpeg", ".bmp"];
+  const ext = path.extname(file.originalname).toLowerCase();
+  if (allowed.includes(ext)) cb(null, true);
+  else cb(new Error("Upload a PDF, DOCX, TXT, or a clear PNG/JPG image of the resume"), false);
+};
+
+// Used by the interview builder: the file is parsed in memory and discarded,
+// so resumes are not stored on disk just to generate a question set.
+const resumeMemoryUpload = multer({
+  storage: multer.memoryStorage(),
+  fileFilter: resumeMemoryFilter,
+  limits: { fileSize: 8 * 1024 * 1024 },
+});
+
 module.exports = upload;
+module.exports.resumeMemoryUpload = resumeMemoryUpload;

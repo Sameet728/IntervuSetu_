@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@600;700;800&display=swap');
+    @page { size: A4; margin: 0; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
       background: #ffffff;
@@ -250,327 +250,934 @@
 </div>
 
 <% } else { %>
-<!-- ═══════════════════════ INTERVIEW REPORT — PROFESSIONAL LIGHT ═══════════════════════ -->
+<%
+  const rpArray = (value) => (Array.isArray(value) ? value : []);
+  const rpNum = (value) => (value == null || value === "" || !Number.isFinite(Number(value)) ? null : Math.round(Number(value) * 10) / 10);
+  const rpFmt = (value) => (rpNum(value) == null ? "—" : rpNum(value).toFixed(1));
+  const rpTone = (value) => {
+    const v = rpNum(value);
+    if (v == null) return "neutral";
+    if (v >= 8) return "ok";
+    if (v >= 6) return "good";
+    if (v >= 4.5) return "warn";
+    return "bad";
+  };
+  const rpToneHex = (value) => {
+    const t = rpTone(value);
+    return t === "ok" ? "#34C77B" : t === "good" ? "#A79BFF" : t === "warn" ? "#F0B240" : t === "bad" ? "#F46258" : "#8A92A5";
+  };
+  const rpFmtDuration = (secs) => {
+    const total = Math.max(0, Math.round(Number(secs) || 0));
+    const mins = Math.floor(total / 60);
+    const rest = total % 60;
+    return mins ? mins + "m " + String(rest).padStart(2, "0") + "s" : rest + "s";
+  };
+  const rpFmtWhen = (value) => {
+    if (!value) return "—";
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  };
+  const rpTitleCase = (value) => String(value || "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const rpTypeLabel = { code: "Coding", theory: "Theory", hr: "HR", behavioral: "Behavioural", system_design: "System design" };
+  const rpRoundLabel = { technical: "Technical round", hr: "HR round", behavioral: "Behavioural round", system_design: "System design round", mixed: "Mixed round" };
+  const rpLevelLabel = { fresher: "Fresher", junior: "Junior", mid: "Mid-level", senior: "Senior", lead: "Lead" };
 
-<!-- ── PAGE 1: COVER ──────────────────────────────────────────────────────── -->
-<div style="min-height:100vh; background:#fff; display:flex; flex-direction:column; position:relative;" class="page-break">
+  const rpReportScore = rpNum(report.overallScore);
+  const rpScoreValue = rpReportScore == null ? 0 : rpReportScore;
+  const rpScorePct = Math.round(Math.min(10, Math.max(0, rpScoreValue)) * 10);
+  const rpRecRaw = String(report.recommendation || "pending");
+  const rpRecLabel = { strong_hire: "Strong hire", hire: "Hire", borderline: "Borderline", no_hire: "No hire", strong_no_hire: "Strong no hire", pending: "Pending" }[rpRecRaw] || rpTitleCase(rpRecRaw);
+  const rpRecTone = ["strong_hire", "hire"].includes(rpRecRaw) ? "ok" : rpRecRaw === "borderline" ? "warn" : ["no_hire", "strong_no_hire"].includes(rpRecRaw) ? "bad" : "neutral";
 
-  <!-- Top blue stripe (thin, tasteful) -->
-  <div style="height:4px; background:linear-gradient(90deg,#1e3a5f 0%,#2563eb 60%,#60a5fa 100%);"></div>
+  const rpApplied = report.appliedFor || {};
+  const rpResume = rpApplied.resume || {};
+  const rpCalibration = rpArray(rpApplied.calibration);
+  const rpBreakdown = rpArray(report.questionBreakdown);
+  const rpSkills = rpArray(report.skillBreakdown);
+  const rpStrengths = rpArray(report.strengths);
+  const rpWeaknesses = rpArray(report.weaknesses);
+  const rpImprovements = rpArray(report.improvementAreas);
+  const rpTopics = rpArray(report.topicsToStudy);
+  const rpViolations = rpArray(report.violations);
+  const rpTechStack = rpArray(report.techStack).length ? rpArray(report.techStack) : rpArray(rpApplied.techStack);
+  const rpScoreNotes = report.scoreNotes || {};
+  const rpSession = report.session || {};
+  const rpCandidateName = report.candidateName || (user && user.name) || "Candidate";
+  const rpCandidateEmail = (user && user.email) || "";
+  const rpRole = report.role || rpApplied.role || "Interview";
+  const rpJobTitle = report.jobTitle || rpApplied.jobTitle || "";
+  const rpRound = rpRoundLabel[report.interviewType || rpApplied.interviewType] || "Interview";
+  const rpLevel = rpLevelLabel[report.experienceLevel || rpApplied.experienceLevel] || rpTitleCase(report.experienceLevel || "");
+  const rpDifficulty = rpTitleCase(report.difficulty || rpApplied.difficulty || "adaptive");
+  const rpTargetDuration = rpNum(rpApplied.targetDuration != null ? rpApplied.targetDuration : report.targetDuration);
+  const rpCompany = rpApplied.company || (user && user.company) || "";
+  const rpAppliedYears = rpNum(rpApplied.yearsOfExperience);
+  const rpGenerateDate = date || new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  const rpReportId = String(report._id || "");
+  const rpShortId = rpReportId.slice(-10).toUpperCase() || "—";
+  const rpAiReady = report.aiStatus === "ready" && Boolean(report.aiGeneratedAt);
+  const rpAiLabel = rpAiReady ? "Qwen 2.5 · local synthesis" : report.aiStatus === "pending" ? "Narrative synthesis in progress" : "Deterministic analysis";
 
-  <!-- Header bar -->
-  <div style="padding:24px 52px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #f3f4f6;">
-    <div style="display:flex; align-items:center; gap:9px;">
-      <% if (locals.orgLogo) { %>
-        <img src="<%= orgLogo %>" alt="Logo" style="height:32px; object-fit:contain;" />
-      <% } else { %>
-        <div style="width:30px; height:30px; background:#1e3a5f; border-radius:8px; display:flex; align-items:center; justify-content:center;">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+  const rpTotalQuestions = rpSession.reviewedQuestions || rpSession.totalQuestions || rpBreakdown.length || totalQuestions || 0;
+  const rpAnswered = rpSession.answeredQuestions != null ? rpSession.answeredQuestions : rpBreakdown.filter((q) => (q.answerCount || (q.userAnswer ? 1 : 0)) > 0).length;
+  const rpSkipped = rpSession.skippedQuestions != null ? rpSession.skippedQuestions : rpBreakdown.filter((q) => q.status === "skipped").length;
+  const rpFollowups = rpSession.followUpQuestions != null ? rpSession.followUpQuestions : rpBreakdown.reduce((n, q) => n + (q.followupCount || 0), 0);
+  const rpCodeSubmissions = rpSession.codeSubmissions != null ? rpSession.codeSubmissions : rpBreakdown.reduce((n, q) => n + (q.codeCount || (q.userCode ? 1 : 0)), 0);
+  const rpTotalWords = rpSession.totalWords != null ? rpSession.totalWords : rpBreakdown.reduce((n, q) => n + String(q.userAnswer || "").split(/\s+/).filter(Boolean).length, 0);
+  const rpViolationCount = report.violationCount != null ? report.violationCount : rpViolations.length;
+  const rpTotalTime = rpNum(report.totalTimeTaken) || 0;
+  const rpAvgSeconds = rpSession.avgSecondsPerQuestion != null ? rpSession.avgSecondsPerQuestion : (rpTotalQuestions ? Math.round(rpTotalTime / rpTotalQuestions) : 0);
+
+  const rpResumeSkills = rpArray(rpResume.skills);
+  const rpResumeExperience = rpArray(rpResume.experience).filter((item) => item && (item.title || item.company));
+  const rpResumeEducation = rpArray(rpResume.education);
+  const rpResumeProjects = rpArray(rpResume.projects);
+
+  const rpDimensions = [
+    { key: "technical", label: "Technical", value: rpNum(report.technicalScore) },
+    { key: "communication", label: "Communication", value: rpNum(report.communicationScore) },
+    { key: "problemSolving", label: "Problem solving", value: rpNum(report.problemSolvingScore) },
+    { key: "hr", label: "HR & culture", value: rpNum(report.hrScore) },
+    { key: "codeQuality", label: "Code quality", value: rpNum(report.codeQualityScore) }
+  ].filter((d) => d.value != null);
+
+  const rpTypeMap = {};
+  rpBreakdown.forEach((q) => {
+    if (q.isIntro || rpNum(q.score) == null) return;
+    const key = q.questionType || "theory";
+    if (!rpTypeMap[key]) rpTypeMap[key] = { count: 0, total: 0 };
+    rpTypeMap[key].count += 1;
+    rpTypeMap[key].total += rpNum(q.score);
+  });
+  const rpTypeRows = Object.keys(rpTypeMap).map((key) => ({
+    key,
+    label: rpTypeLabel[key] || rpTitleCase(key),
+    count: rpTypeMap[key].count,
+    avg: Math.round((rpTypeMap[key].total / rpTypeMap[key].count) * 10) / 10
+  })).sort((a, b) => b.avg - a.avg);
+
+  let rpSkillRows = rpSkills;
+  if (!rpSkillRows.length && rpBreakdown.length) {
+    const groups = {};
+    rpBreakdown.forEach((q) => {
+      if (q.isIntro || rpNum(q.score) == null) return;
+      const key = q.topic || rpTypeLabel[q.questionType] || "General";
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(q);
+    });
+    rpSkillRows = Object.keys(groups).map((key) => {
+      const items = groups[key];
+      const avg = Math.round((items.reduce((sum, q) => sum + rpNum(q.score), 0) / items.length) * 10) / 10;
+      return {
+        skill: key,
+        score: avg,
+        questionRefs: items.map((q) => "Q" + (q.index || rpBreakdown.indexOf(q) + 1)),
+        verdict: avg >= 8 ? "Strong" : avg >= 6.5 ? "Solid" : avg >= 5 ? "Developing" : "Needs work",
+        evidence: items[0].feedback || ""
+      };
+    }).sort((a, b) => b.score - a.score);
+  }
+
+  const rpNoteRows = [
+    { key: "overall", label: "Overall score", note: rpScoreNotes.overall },
+    { key: "technical", label: "Technical", note: rpScoreNotes.technical, value: report.technicalScore },
+    { key: "communication", label: "Communication", note: rpScoreNotes.communication, value: report.communicationScore },
+    { key: "problemSolving", label: "Problem solving", note: rpScoreNotes.problemSolving, value: report.problemSolvingScore },
+    { key: "hr", label: "HR & culture", note: rpScoreNotes.hr, value: report.hrScore },
+    { key: "codeQuality", label: "Code quality", note: rpScoreNotes.codeQuality, value: report.codeQualityScore }
+  ].filter((row) => row.note && (row.key === "overall" || row.value != null));
+%>
+<style>
+  html, body { background: #03050A !important; margin: 0; padding: 0; }
+  .rp-page {
+    position: relative;
+    box-sizing: border-box;
+    width: 210mm;
+    min-height: 100vh;
+    padding: 13mm 13mm 10mm;
+    background: #03050A;
+    color: #ECEEF5;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 10px;
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .rp-page * { box-sizing: border-box; }
+  .rp-page.page-break { page-break-after: always; }
+  .rp-flow { min-height: 0; }
+  .rp-break-before { page-break-before: always; }
+
+  .rp-topbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 7mm; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+  .rp-brand { display: flex; align-items: center; gap: 3.5mm; }
+  .rp-wordmark { font-size: 13px; font-weight: 700; letter-spacing: -0.02em; color: #F6F7FB; line-height: 1.1; }
+  .rp-brand-sub { font-size: 6.5px; color: #7C8497; letter-spacing: 0.16em; text-transform: uppercase; margin-top: 1mm; }
+  .rp-meta { text-align: right; font-size: 8px; color: #7C8497; line-height: 1.7; }
+  .rp-mono { font-family: 'Cascadia Code', 'Consolas', monospace; letter-spacing: 0.05em; }
+
+  .rp-cover-body { padding-top: 14mm; flex: 1; display: flex; flex-direction: column; }
+  .rp-eyebrow { display: flex; align-items: center; gap: 2.5mm; font-size: 7.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.18em; color: #A79BFF; margin-bottom: 5mm; }
+  .rp-dot { width: 1.8mm; height: 1.8mm; border-radius: 50%; background: #908BF6;  }
+  .rp-title { font-size: 30px; line-height: 1.08; letter-spacing: -0.035em; font-weight: 800; color: #FBFCFF; max-width: 160mm; margin: 0 0 2mm; }
+  .rp-subtitle { font-size: 13px; color: #A9B0C2; margin-bottom: 5mm; }
+  .rp-chips { display: flex; flex-wrap: wrap; gap: 2mm; margin-bottom: 9mm; }
+  .rp-chip { display: inline-flex; align-items: center; gap: 1.2mm; font-size: 7px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #CBD0DE; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.09); padding: 1.6mm 3mm; border-radius: 999px; }
+  .rp-chip--sm { font-size: 6px; padding: 1mm 2.2mm; letter-spacing: 0.05em; }
+  .rp-chip--accent { color: #CFC8FF; border-color: rgba(144, 139, 246, 0.32); background: rgba(144, 139, 246, 0.1); }
+  .rp-chip--alert { color: #FFB4AE; border-color: rgba(244, 98, 88, 0.35); background: rgba(244, 98, 88, 0.1); }
+
+  .rp-cover-grid { display: grid; grid-template-columns: 1.45fr 0.9fr; gap: 5mm; margin-bottom: 6mm; }
+  .rp-panel { background: rgba(255, 255, 255, 0.032); border: 1px solid rgba(255, 255, 255, 0.085); border-radius: 4mm; padding: 6mm; }
+  .rp-label { font-size: 6.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #767E91; margin-bottom: 3mm; }
+  .rp-candidate-name { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; color: #FAFBFF; line-height: 1.15; }
+  .rp-muted { font-size: 8.5px; color: #8A92A5; line-height: 1.6; }
+  .rp-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; margin-top: 5mm; }
+  .rp-facts > div { background: rgba(255, 255, 255, 0.028); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 2.5mm; padding: 2.4mm 3mm; }
+  .rp-facts span { display: block; font-size: 6px; text-transform: uppercase; letter-spacing: 0.12em; color: #6F778A; margin-bottom: 1mm; }
+  .rp-facts strong { font-size: 9.5px; font-weight: 600; color: #EDEFF6; }
+  .rp-stack { display: flex; flex-wrap: wrap; gap: 1.5mm; margin-top: 4mm; }
+  .rp-stack span { font-size: 6.5px; color: #C9C3FF; background: rgba(144, 139, 246, 0.08); border: 1px solid rgba(144, 139, 246, 0.2); border-radius: 999px; padding: 1mm 2.2mm; }
+
+  .rp-score-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .rp-ring { position: relative; width: 42mm; height: 42mm; margin: 1mm 0 4mm; display: flex; align-items: center; justify-content: center; }
+  .rp-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .rp-ring-inner { position: relative; z-index: 1; width: 32mm; height: 32mm; border-radius: 50%; background: #070A12; border: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; align-items: center; justify-content: center;  }
+  .rp-ring-score { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+  .rp-ring-unit { font-size: 6.5px; color: #7C8497; text-transform: uppercase; letter-spacing: 0.14em; margin-top: 1mm; }
+  .rp-rec { font-size: 7.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; padding: 2mm 4mm; border-radius: 999px; border: 1px solid; }
+  .rp-rec--ok { color: #34C77B; border-color: rgba(52, 199, 123, 0.35); background: rgba(52, 199, 123, 0.1); }
+  .rp-rec--warn { color: #F0B240; border-color: rgba(240, 178, 64, 0.35); background: rgba(240, 178, 64, 0.1); }
+  .rp-rec--bad { color: #F46258; border-color: rgba(244, 98, 88, 0.35); background: rgba(244, 98, 88, 0.1); }
+  .rp-rec--neutral { color: #B9BFD0; border-color: rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.04); }
+  .rp-center { text-align: center; margin-top: 3mm; }
+
+  .rp-dim-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(28mm, 1fr)); gap: 3mm; }
+  .rp-dim { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 3mm; padding: 3.2mm 3.5mm; }
+  .rp-dim-head { display: flex; justify-content: space-between; align-items: baseline; gap: 2mm; font-size: 6.5px; text-transform: uppercase; letter-spacing: 0.1em; color: #8A92A5; margin-bottom: 2mm; }
+  .rp-dim-head strong { font-size: 12px; letter-spacing: -0.02em; color: #F2F4F8; }
+  .rp-bar { height: 1.4mm; background: rgba(255, 255, 255, 0.07); border-radius: 999px; overflow: hidden; }
+  .rp-bar > div { height: 100%; border-radius: 999px; background: #9B8FFF; }
+  .rp-cover-note { margin-top: auto; padding-top: 6mm; font-size: 7px; color: #697184; line-height: 1.65; max-width: 150mm; }
+
+  .rp-section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; padding-bottom: 4mm; border-bottom: 1px solid rgba(255, 255, 255, 0.09); margin-bottom: 6mm; }
+  .rp-section-head h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: #F8F9FD; margin: 1mm 0 0; }
+  .rp-section-head .rp-eyebrow { margin-bottom: 0; }
+  .rp-page-tag { font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 6.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #6F778A; white-space: nowrap; padding-bottom: 1mm; }
+  .rp-intro { font-size: 8.5px; color: #8F97AA; line-height: 1.65; margin: -2mm 0 5mm; max-width: 165mm; }
+
+  .rp-ai-panel { border: 1px solid rgba(144, 139, 246, 0.26); background: rgba(144, 139, 246, 0.075); border-radius: 4mm; padding: 5.5mm 6mm; margin-bottom: 5mm; }
+  .rp-ai-head { display: flex; justify-content: space-between; align-items: center; gap: 4mm; margin-bottom: 3.5mm; }
+  .rp-ai-badge { display: inline-flex; align-items: center; gap: 1.8mm; font-size: 6.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #CFC8FF; background: rgba(144, 139, 246, 0.14); border: 1px solid rgba(144, 139, 246, 0.3); padding: 1.4mm 3mm; border-radius: 999px; }
+  .rp-ai-badge i { width: 1.4mm; height: 1.4mm; border-radius: 50%; background: #A088FF; }
+  .rp-narrative { font-size: 9.5px; line-height: 1.78; color: #D7DBE7; margin: 0 0 4mm; }
+  .rp-rationale { border-top: 1px solid rgba(255, 255, 255, 0.09); padding-top: 3mm; font-size: 7.5px; color: #9AA2B5; line-height: 1.65; }
+  .rp-rationale span { display: block; font-size: 6px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #8B7BFF; margin-bottom: 1.2mm; }
+
+  .rp-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .rp-list-panel { padding: 5mm 5.5mm; }
+  .rp-panel-title { font-size: 7px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #9AA2B5; margin-bottom: 3mm; display: flex; align-items: center; gap: 2mm; }
+  .rp-panel-title::before { content: ''; width: 1.4mm; height: 1.4mm; border-radius: 50%; background: #8B7BFF; }
+  .rp-panel-title.rp-ok::before { background: #34C77B; }
+  .rp-panel-title.rp-bad::before { background: #F46258; }
+  .rp-panel-title.rp-warn::before { background: #F0B240; }
+  .rp-li { display: flex; gap: 2.5mm; padding: 2.1mm 0; border-top: 1px solid rgba(255, 255, 255, 0.055); font-size: 8px; line-height: 1.58; color: #C6CCDA; }
+  .rp-li:first-of-type { border-top: 0; padding-top: 0; }
+  .rp-li-mark { color: #34C77B; font-weight: 700; flex-shrink: 0; }
+  .rp-li--bad .rp-li-mark { color: #F46258; }
+  .rp-empty { font-size: 7.5px; color: #6F778A; font-style: italic; padding: 2mm 0; }
+
+  .rp-stat-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2.5mm; margin: 5mm 0; }
+  .rp-stat { background: rgba(255, 255, 255, 0.028); border: 1px solid rgba(255, 255, 255, 0.065); border-radius: 3mm; padding: 3mm; }
+  .rp-stat strong { display: block; font-size: 12px; font-weight: 700; letter-spacing: -0.02em; color: #F2F4F8; line-height: 1.2; }
+  .rp-stat span { display: block; font-size: 5.8px; text-transform: uppercase; letter-spacing: 0.08em; color: #737B8E; margin-top: 1.2mm; line-height: 1.4; }
+
+  .rp-notes-panel { padding: 5mm 5.5mm; }
+  .rp-notes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 6mm; }
+  .rp-note { border-left: 1.5px solid rgba(144, 139, 246, 0.4); padding-left: 3mm; }
+  .rp-note b { display: block; font-size: 6.2px; text-transform: uppercase; letter-spacing: 0.1em; color: #A79BFF; margin-bottom: 0.8mm; }
+  .rp-note span { font-size: 7.3px; color: #98A0B3; line-height: 1.5; }
+  .rp-note-foot { margin-top: 4mm; padding-top: 3mm; border-top: 1px solid rgba(255, 255, 255, 0.07); font-size: 7px; color: #6F778A; line-height: 1.6; }
+
+  .rp-skill-table { border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 4mm; overflow: hidden; background: rgba(255, 255, 255, 0.02); }
+  .rp-skill-head, .rp-skill-row { display: grid; grid-template-columns: 40mm 1fr 13mm 19mm; gap: 4mm; align-items: center; padding: 2.8mm 5mm; }
+  .rp-skill-head { background: rgba(255, 255, 255, 0.035); border-bottom: 1px solid rgba(255, 255, 255, 0.07); font-size: 5.8px; text-transform: uppercase; letter-spacing: 0.12em; color: #737B8E; }
+  .rp-skill-row { border-top: 1px solid rgba(255, 255, 255, 0.055); }
+  .rp-skill-row:first-of-type { border-top: 0; }
+  .rp-skill-name { font-size: 8.5px; font-weight: 600; color: #EDEFF6; line-height: 1.35; }
+  .rp-skill-refs { font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 5.8px; color: #6F778A; margin-top: 0.6mm; }
+  .rp-skill-evidence { font-size: 6.8px; color: #8F97AA; line-height: 1.5; margin-top: 1.2mm; }
+  .rp-skill-score { font-size: 12px; font-weight: 700; text-align: right; letter-spacing: -0.02em; }
+  .rp-verdict { font-size: 5.8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; text-align: center; padding: 1mm 1.6mm; border-radius: 999px; border: 1px solid; }
+  .rp-verdict--ok { color: #34C77B; border-color: rgba(52, 199, 123, 0.3); background: rgba(52, 199, 123, 0.08); }
+  .rp-verdict--good { color: #B9AEFF; border-color: rgba(144, 139, 246, 0.3); background: rgba(144, 139, 246, 0.08); }
+  .rp-verdict--warn { color: #F0B240; border-color: rgba(240, 178, 64, 0.3); background: rgba(240, 178, 64, 0.08); }
+  .rp-verdict--bad { color: #F46258; border-color: rgba(244, 98, 88, 0.3); background: rgba(244, 98, 88, 0.08); }
+
+  .rp-subhead { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; margin: 6mm 0 3mm; }
+  .rp-subhead h3 { font-size: 11px; font-weight: 700; letter-spacing: -0.01em; color: #EDEFF6; }
+  .rp-subhead span { font-size: 6.5px; color: #6F778A; text-transform: uppercase; letter-spacing: 0.1em; }
+
+  .rp-type-table { border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 3mm; overflow: hidden; }
+  .rp-type-row { display: grid; grid-template-columns: 34mm 1fr 14mm 24mm; gap: 4mm; align-items: center; padding: 2.4mm 4.5mm; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+  .rp-type-row:first-child { border-top: 0; }
+  .rp-type-label { font-size: 7.5px; color: #D5DAE6; font-weight: 600; }
+  .rp-type-count { font-size: 6.5px; color: #8A92A5; }
+  .rp-type-avg { font-size: 9px; font-weight: 700; text-align: right; }
+
+  .rp-delivery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+  .rp-delivery { background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(255, 255, 255, 0.065); border-radius: 3mm; padding: 3.5mm 4mm; }
+  .rp-delivery b { display: block; font-size: 12px; font-weight: 700; color: #F2F4F8; letter-spacing: -0.02em; }
+  .rp-delivery span { display: block; font-size: 6.2px; color: #737B8E; text-transform: uppercase; letter-spacing: 0.09em; margin-top: 1mm; }
+  .rp-delivery small { display: block; font-size: 6.8px; color: #8F97AA; margin-top: 1.5mm; line-height: 1.5; }
+
+  .rp-integrity { margin-top: 5mm; }
+  .rp-integrity-banner { display: flex; align-items: center; gap: 3mm; padding: 3mm 4mm; border-radius: 3mm; font-size: 7.5px; line-height: 1.5; border: 1px solid; }
+  .rp-integrity-banner--ok { color: #9FE7C0; border-color: rgba(52, 199, 123, 0.26); background: rgba(52, 199, 123, 0.07); }
+  .rp-integrity-banner--warn { color: #FFD79B; border-color: rgba(240, 178, 64, 0.26); background: rgba(240, 178, 64, 0.07); }
+  .rp-violence-list { margin-top: 3mm; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 3mm; overflow: hidden; }
+  .rp-violence-row { display: grid; grid-template-columns: 30mm 1fr; gap: 3mm; padding: 2.2mm 4mm; border-top: 1px solid rgba(255, 255, 255, 0.05); font-size: 7px; color: #B7BECD; }
+  .rp-violence-row:first-child { border-top: 0; }
+  .rp-violence-row b { color: #F0B240; font-weight: 600; text-transform: capitalize; }
+
+  .rp-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm 4mm; }
+  .rp-kv > div { padding-bottom: 2mm; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+  .rp-kv span { display: block; font-size: 5.8px; text-transform: uppercase; letter-spacing: 0.1em; color: #6F778A; margin-bottom: 0.8mm; }
+  .rp-kv strong { font-size: 8px; font-weight: 600; color: #E5E8F0; line-height: 1.4; }
+  .rp-resume-headline { font-size: 10px; font-weight: 600; color: #F2F4F8; margin-bottom: 2mm; line-height: 1.4; }
+  .rp-resume-summary { font-size: 7.5px; color: #9AA2B5; line-height: 1.6; margin-bottom: 3mm; }
+  .rp-resume-block { margin-top: 3mm; }
+  .rp-resume-block > span { display: block; font-size: 5.8px; text-transform: uppercase; letter-spacing: 0.1em; color: #6F778A; margin-bottom: 1.2mm; }
+  .rp-resume-item { font-size: 7.3px; color: #C3C9D7; line-height: 1.5; padding: 1mm 0; border-top: 1px solid rgba(255, 255, 255, 0.045); }
+  .rp-resume-item:first-of-type { border-top: 0; }
+
+  .rp-calibration { margin-top: 4mm; }
+  .rp-calibration-row { display: grid; grid-template-columns: 1fr 1.2fr; gap: 5mm; padding: 2.6mm 0; border-top: 1px solid rgba(255, 255, 255, 0.055); font-size: 7.5px; line-height: 1.55; }
+  .rp-calibration-row:first-of-type { border-top: 0; padding-top: 0; }
+  .rp-calibration-row span { color: #8F97AA; }
+  .rp-calibration-row strong { color: #DDE1EB; font-weight: 500; }
+
+  .rp-qcard { border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 4mm; background: rgba(255, 255, 255, 0.026); margin-bottom: 4mm; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
+  .rp-qhead { display: flex; align-items: center; gap: 3mm; padding: 3.5mm 5mm; background: rgba(255, 255, 255, 0.028); border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  .rp-qref { font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 9px; font-weight: 700; color: #CFC8FF; background: rgba(144, 139, 246, 0.12); border: 1px solid rgba(144, 139, 246, 0.28); padding: 1.2mm 2.6mm; border-radius: 2mm; }
+  .rp-qmeta { display: flex; flex-wrap: wrap; gap: 1.5mm; flex: 1; }
+  .rp-qscore { margin-left: auto; text-align: right; flex-shrink: 0; }
+  .rp-qscore strong { font-size: 15px; font-weight: 800; letter-spacing: -0.03em; }
+  .rp-qscore span { font-size: 6.5px; color: #6F778A; }
+  .rp-qbody { padding: 4mm 5mm 4.5mm; }
+  .rp-turn { padding: 2.5mm 0; border-top: 1px solid rgba(255, 255, 255, 0.05); break-inside: avoid; }
+  .rp-turn:first-of-type { border-top: 0; padding-top: 0; }
+  .rp-turn-head { display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; margin-bottom: 1.5mm; }
+  .rp-turn-kind { font-size: 5.8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #8B7BFF; }
+  .rp-turn-kind--follow { color: #F0B240; }
+  .rp-turn-score { font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 5.8px; color: #737B8E; }
+  .rp-question { font-size: 8.8px; font-weight: 600; color: #F2F4F8; line-height: 1.55; margin: 0 0 2mm; }
+  .rp-follow-q { font-size: 8.2px; font-weight: 500; color: #D9CFA9; line-height: 1.55; margin: 0 0 2mm; padding-left: 3mm; border-left: 1.5px solid rgba(240, 178, 64, 0.4); }
+  .rp-answer { background: rgba(144, 139, 246, 0.055); border: 1px solid rgba(144, 139, 246, 0.14); border-radius: 2.5mm; padding: 2.8mm 3.5mm; }
+  .rp-answer-label { font-size: 5.6px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #9C90FF; margin-bottom: 1.2mm; }
+  .rp-answer p { font-size: 7.8px; color: #D3D7E3; line-height: 1.68; margin: 0; white-space: pre-wrap; word-break: break-word; }
+  .rp-empty { font-size: 7.2px; color: #6F778A; font-style: italic; padding: 1.5mm 0; }
+  .rp-code { background: #05070D; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 2.5mm; margin-top: 2.5mm; overflow: hidden; }
+  .rp-code-head { display: flex; justify-content: space-between; align-items: center; padding: 1.8mm 3.5mm; background: rgba(255, 255, 255, 0.035); border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 5.6px; text-transform: uppercase; letter-spacing: 0.12em; color: #8F97AA; }
+  .rp-code pre { margin: 0; padding: 3mm 3.5mm; font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 6.6px; line-height: 1.55; color: #C9D3E4; white-space: pre-wrap; word-break: break-word; }
+  .rp-eval { border-left: 1.5px solid rgba(144, 139, 246, 0.5); background: rgba(255, 255, 255, 0.025); border-radius: 0 2.5mm 2.5mm 0; padding: 2.6mm 3.5mm; margin-top: 3mm; }
+  .rp-eval-label { font-size: 5.6px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #A79BFF; margin-bottom: 1mm; }
+  .rp-eval p { font-size: 7.5px; color: #B7BECD; line-height: 1.6; margin: 0; white-space: pre-wrap; }
+  .rp-q-tags { display: flex; flex-wrap: wrap; gap: 1.5mm; margin-top: 2.5mm; }
+  .rp-tag { font-size: 6.2px; line-height: 1.45; padding: 1mm 2.2mm; border-radius: 1.6mm; border: 1px solid; }
+  .rp-tag--ok { color: #9FE7C0; border-color: rgba(52, 199, 123, 0.24); background: rgba(52, 199, 123, 0.06); }
+  .rp-tag--bad { color: #FFB4AE; border-color: rgba(244, 98, 88, 0.24); background: rgba(244, 98, 88, 0.06); }
+  .rp-model { margin-top: 3mm; border-left: 1.5px solid rgba(52, 199, 123, 0.5); background: rgba(52, 199, 123, 0.045); border-radius: 0 2.5mm 2.5mm 0; padding: 2.6mm 3.5mm; }
+  .rp-model-label { font-size: 5.6px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #34C77B; margin-bottom: 1mm; }
+  .rp-model p { font-size: 7.5px; color: #B9D8C8; line-height: 1.6; margin: 0; white-space: pre-wrap; }
+  .rp-status { font-size: 5.8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.9mm 2mm; border-radius: 999px; }
+  .rp-status--skipped { color: #FFB4AE; background: rgba(244, 98, 88, 0.1); border: 1px solid rgba(244, 98, 88, 0.24); }
+  .rp-status--incomplete { color: #F0B240; background: rgba(240, 178, 64, 0.1); border: 1px solid rgba(240, 178, 64, 0.24); }
+
+  .rp-method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .rp-method-card { background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(255, 255, 255, 0.075); border-radius: 3.5mm; padding: 5mm 5.5mm; }
+  .rp-method-card h4 { font-size: 7px; text-transform: uppercase; letter-spacing: 0.14em; color: #A79BFF; margin-bottom: 2.5mm; font-weight: 700; }
+  .rp-method-card p { font-size: 7.6px; color: #A7AEC0; line-height: 1.65; margin: 0; }
+  .rp-limits { margin-top: 5mm; }
+  .rp-limit { display: flex; gap: 2.5mm; font-size: 7.5px; color: #9AA2B5; line-height: 1.6; padding: 1.8mm 0; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+  .rp-limit:first-of-type { border-top: 0; }
+  .rp-limit b { color: #E0E4EE; font-weight: 600; flex-shrink: 0; }
+  .rp-final { margin-top: 5mm; border: 1px solid rgba(144, 139, 246, 0.24); background: rgba(144, 139, 246, 0.08); border-radius: 4mm; padding: 5mm 6mm; }
+  .rp-final-head { display: flex; justify-content: space-between; align-items: center; gap: 4mm; margin-bottom: 2.5mm; }
+  .rp-final-head h3 { font-size: 13px; font-weight: 700; letter-spacing: -0.02em; color: #F6F7FB; }
+  .rp-final p { font-size: 8px; color: #ABB2C3; line-height: 1.65; margin: 0; }
+  .rp-closing { margin-top: 4mm; font-size: 6.5px; color: #5F6779; line-height: 1.6; }
+
+  .rp-footer { margin-top: auto; padding-top: 4mm; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; gap: 4mm; font-size: 6px; letter-spacing: 0.07em; color: #5F6779; text-transform: uppercase; }
+  .rp-flow .rp-footer { margin-top: 7mm; }
+</style>
+
+<!-- ═══════════════════════ INTERVIEW REPORT — OBSIDIAN EDITION ═══════════════════════ -->
+
+<!-- ── PAGE 1 · COVER ─────────────────────────────────────────────────────── -->
+<div class="rp-page page-break">
+  <header class="rp-topbar">
+    <div class="rp-brand">
+      <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="17" fill="#0B0D14" />
+        <rect x=".75" y=".75" width="62.5" height="62.5" rx="16.25" fill="none" stroke="#FFFFFF" stroke-opacity=".13" stroke-width="1.5" />
+        <g transform="translate(32 32) scale(.72) translate(-31.5 -33.5)">
+          <path d="M45 20.5C45 12.9 39.1 7.5 31.5 7.5C23.9 7.5 18 12.9 18 20.5C18 28.1 23.9 33.5 31.5 33.5C39.1 33.5 45 38.9 45 46.5C45 54.1 39.1 59.5 31.5 59.5C23.9 59.5 18 54.1 18 46.5" fill="none" stroke="#B5A2FF" stroke-width="9.5" stroke-linecap="round" />
+        </g>
+      </svg>
+      <div>
+        <div class="rp-wordmark">IntervuSetu</div>
+        <div class="rp-brand-sub">Interview intelligence</div>
+      </div>
+    </div>
+    <div class="rp-meta">
+      <div><%= rpGenerateDate %></div>
+      <div class="rp-mono">REPORT <%= rpShortId %></div>
+    </div>
+  </header>
+
+  <div class="rp-cover-body">
+    <div class="rp-eyebrow"><span class="rp-dot"></span> Interview assessment report</div>
+    <h1 class="rp-title"><%= rpRole %></h1>
+    <% if (rpJobTitle && rpJobTitle !== rpRole) { %>
+      <div class="rp-subtitle">Assessed against: <%= rpJobTitle %></div>
+    <% } %>
+    <div class="rp-chips">
+      <span class="rp-chip"><%= rpRound %></span>
+      <% if (rpLevel) { %><span class="rp-chip"><%= rpLevel %></span><% } %>
+      <span class="rp-chip"><%= rpDifficulty %> difficulty</span>
+      <% if (rpTargetDuration) { %><span class="rp-chip"><%= rpTargetDuration %> min target</span><% } %>
+      <% if (rpCompany) { %><span class="rp-chip"><%= rpCompany %></span><% } %>
+      <% if (report.autoSubmitted) { %><span class="rp-chip rp-chip--alert">Auto-submitted session</span><% } %>
+      <% if (rpViolationCount > 0) { %><span class="rp-chip rp-chip--alert"><%= rpViolationCount %> integrity flag<%= rpViolationCount === 1 ? "" : "s" %></span><% } %>
+    </div>
+
+    <div class="rp-cover-grid">
+      <div class="rp-panel">
+        <div class="rp-label">Candidate</div>
+        <div class="rp-candidate-name"><%= rpCandidateName %></div>
+        <% if (rpCandidateEmail) { %><div class="rp-muted"><%= rpCandidateEmail %></div><% } %>
+        <div class="rp-facts">
+          <div><span>Reviewed questions</span><strong><%= rpAnswered %> / <%= rpTotalQuestions %></strong></div>
+          <div><span>Session duration</span><strong><%= rpFmtDuration(rpTotalTime) %></strong></div>
+          <div><span>Follow-up probes</span><strong><%= rpFollowups %></strong></div>
+          <div><span>Code submissions</span><strong><%= rpCodeSubmissions %></strong></div>
+          <div><span>Words spoken</span><strong><%= rpTotalWords %></strong></div>
+          <div><span>Integrity flags</span><strong><%= rpViolationCount %></strong></div>
         </div>
-        <span style="font-family:Poppins,sans-serif; font-size:15px; font-weight:700; color:#1e3a5f; letter-spacing:-0.2px;">InterviewAI</span>
-      <% } %>
-    </div>
-    <div style="text-align:right; font-size:11px; color:#9ca3af;">
-      <div style="font-weight:500; color:#6b7280;"><%= date %></div>
-      <div style="margin-top:1px; font-family:monospace; font-size:9px;">ID: <%= report._id %></div>
-    </div>
-  </div>
-
-  <!-- Hero -->
-  <div style="padding:52px 52px 40px;">
-    <div style="font-size:10px; font-weight:700; color:#2563eb; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:16px;">Interview Assessment Report</div>
-    <h1 style="font-family:Poppins,sans-serif; font-size:42px; font-weight:800; color:#1e3a5f; line-height:1.05; letter-spacing:-0.8px; margin-bottom:18px; max-width:480px;"><%= report.role || "Performance Report" %></h1>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <span style="font-size:10px; font-weight:600; color:#374151; background:#f3f4f6; border:1px solid #e5e7eb; padding:4px 12px; border-radius:4px; text-transform:uppercase; letter-spacing:0.6px;"><%= String(report.interviewType || 'technical').replace(/_/g,' ') %></span>
-      <span style="font-size:10px; font-weight:600; color:#374151; background:#f3f4f6; border:1px solid #e5e7eb; padding:4px 12px; border-radius:4px; text-transform:uppercase; letter-spacing:0.6px;"><%= report.experienceLevel || 'Professional' %></span>
-      <% if (report.difficulty) { %>
-      <span style="font-size:10px; font-weight:600; color:#374151; background:#f3f4f6; border:1px solid #e5e7eb; padding:4px 12px; border-radius:4px; text-transform:uppercase; letter-spacing:0.6px;"><%= report.difficulty %></span>
-      <% } %>
-    </div>
-  </div>
-
-  <!-- Info card -->
-  <div style="margin:0 52px; border:1px solid #e5e7eb; border-radius:14px; overflow:hidden;">
-    <div style="display:grid; grid-template-columns:1fr 1px 200px;">
-
-      <!-- Candidate info -->
-      <div style="padding:32px 36px;">
-        <div style="font-size:9px; font-weight:700; color:#9ca3af; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:8px;">Candidate</div>
-        <div style="font-family:Poppins,sans-serif; font-size:24px; font-weight:700; color:#111827; margin-bottom:3px; letter-spacing:-0.3px;"><%= user.name || 'Candidate' %></div>
-        <div style="font-size:12px; color:#6b7280; margin-bottom:24px;"><%= user.email %></div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-          <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:13px 15px;">
-            <div style="font-size:9px; font-weight:700; color:#9ca3af; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Duration</div>
-            <div style="font-family:Poppins,sans-serif; font-size:18px; font-weight:700; color:#111827; font-family:monospace;"><%= formattedTime %></div>
+        <% if (rpTechStack.length) { %>
+          <div class="rp-stack">
+            <% rpTechStack.slice(0, 12).forEach((tech) => { %><span><%= tech %></span><% }); %>
           </div>
-          <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:13px 15px;">
-            <div style="font-size:9px; font-weight:700; color:#9ca3af; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Questions</div>
-            <div style="font-family:Poppins,sans-serif; font-size:18px; font-weight:700; color:#111827;"><%= totalQuestions %></div>
-          </div>
-          <% if (user.company) { %>
-          <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:13px 15px;">
-            <div style="font-size:9px; font-weight:700; color:#9ca3af; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Company</div>
-            <div style="font-size:13px; font-weight:600; color:#111827;"><%= user.company %></div>
-          </div>
-          <% } %>
-          <% if (user.yearsOfExperience) { %>
-          <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:13px 15px;">
-            <div style="font-size:9px; font-weight:700; color:#9ca3af; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Experience</div>
-            <div style="font-size:13px; font-weight:600; color:#111827;"><%= user.yearsOfExperience %> Years</div>
-          </div>
-          <% } %>
-        </div>
+        <% } %>
       </div>
 
-      <!-- Divider -->
-      <div style="background:#f3f4f6;"></div>
-
-      <!-- Score -->
-      <%
-        const ringColor = overallScore>=8?'#16a34a':overallScore>=5?'#b45309':'#dc2626';
-        const ringPct   = Math.round((overallScore/10)*100);
-        const recBg     = overallScore>=8?'#f0fdf4':overallScore>=5?'#fffbeb':'#fef2f2';
-        const recClr    = overallScore>=8?'#16a34a':overallScore>=5?'#b45309':'#dc2626';
-        const recBdr    = overallScore>=8?'#bbf7d0':overallScore>=5?'#fcd34d':'#fecaca';
-        const recTxt    = String(report.recommendation||'Pending').replace(/_/g,' ');
-      %>
-      <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 20px; background:#fafafa;">
-        <div style="font-size:9px; font-weight:700; color:#9ca3af; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:18px;">Overall Score</div>
-        <div style="width:114px; height:114px; border-radius:50%; background:conic-gradient(<%= ringColor %> <%= ringPct %>%, #e5e7eb 0); display:flex; align-items:center; justify-content:center; margin-bottom:16px;">
-          <div style="width:84px; height:84px; border-radius:50%; background:#fff; border:1px solid #f3f4f6; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.06);">
-            <span style="font-family:Poppins,sans-serif; font-size:29px; font-weight:800; color:<%= ringColor %>; line-height:1;"><%= overallScore %></span>
-            <span style="font-size:10px; color:#9ca3af; font-weight:500;">/&thinsp;10</span>
+      <div class="rp-panel rp-score-panel">
+        <div class="rp-label">Overall performance</div>
+        <div class="rp-ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="8"></circle>
+            <% if (rpScorePct > 0) { %>
+              <circle cx="60" cy="60" r="52" fill="none" stroke="<%= rpToneHex(rpScoreValue) %>" stroke-width="8" stroke-linecap="round" stroke-dasharray="<%= (2 * Math.PI * 52 * rpScorePct / 100).toFixed(1) %> <%= (2 * Math.PI * 52).toFixed(1) %>" transform="rotate(-90 60 60)"></circle>
+            <% } %>
+          </svg>
+          <div class="rp-ring-inner">
+            <div class="rp-ring-score" style="color:<%= rpToneHex(rpScoreValue) %>;"><%= rpFmt(rpScoreValue) %></div>
+            <div class="rp-ring-unit">out of 10</div>
           </div>
         </div>
-        <div style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; padding:4px 14px; border-radius:4px; background:<%= recBg %>; color:<%= recClr %>; border:1px solid <%= recBdr %>;"><%= recTxt %></div>
+        <div class="rp-rec rp-rec--<%= rpRecTone %>"><%= rpRecLabel %></div>
+        <div class="rp-muted rp-center"><%= report.recommendationRationale || ("Derived from " + rpTotalQuestions + " reviewed question" + (rpTotalQuestions === 1 ? "" : "s") + " and the recorded transcript.") %></div>
       </div>
-
     </div>
+
+    <% if (rpDimensions.length) { %>
+      <div class="rp-dim-strip">
+        <% rpDimensions.forEach((dim) => { %>
+          <div class="rp-dim">
+            <div class="rp-dim-head"><span><%= dim.label %></span><strong style="color:<%= rpToneHex(dim.value) %>;"><%= rpFmt(dim.value) %></strong></div>
+            <div class="rp-bar"><div style="width:<%= Math.round(Math.min(10, Math.max(0, dim.value)) * 10) %>%; background:<%= rpToneHex(dim.value) %>;"></div></div>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+
+    <div class="rp-cover-note">This report reconstructs the session from the recorded transcript and the evaluator's per-question judgements. Every main question, follow-up probe, spoken answer and code submission is reproduced in the evidence section. Candidate data is confidential.</div>
   </div>
 
-  <div style="margin-top:auto; padding:20px 52px; display:flex; justify-content:space-between; font-size:10px; color:#9ca3af; border-top:1px solid #f9fafb; margin-top:36px;">
-    <span>© 2026 InterviewAI. All rights reserved.</span><span>Page 1</span>
-  </div>
+  <footer class="rp-footer">
+    <span>IntervuSetu · Confidential candidate assessment</span>
+    <span class="rp-mono"><%= rpReportId %></span>
+    <span>01 · Cover</span>
+  </footer>
 </div>
 
-<!-- ── PAGE 2: EXECUTIVE SUMMARY ──────────────────────────────────────────── -->
-<div class="iv-page page-break">
-  <div class="sec-hdr">
-    <div><div class="sec-label">Section 1</div><div class="sec-title">Executive Summary</div></div>
-    <div class="page-num">Page 2</div>
-  </div>
-
-  <!-- Score metrics — simple rows, no loud colors -->
-  <div style="border:1px solid #e5e7eb; border-radius:10px; overflow:hidden; margin-bottom:24px;">
-    <div style="background:#f9fafb; padding:10px 20px; border-bottom:2px solid #e5e7eb; display:grid; grid-template-columns:1fr 200px 60px; gap:16px; align-items:center;">
-      <span style="font-size:10px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:1px;">Skill Area</span>
-      <span style="font-size:10px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:1px;">Score Distribution</span>
-      <span style="font-size:10px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:1px; text-align:right;">Score</span>
-    </div>
-    <%
-      const scoreMets = [
-        { label:'Technical Skills',  val: report.technicalScore      || 0 },
-        { label:'Communication',     val: report.communicationScore  || 0 },
-        { label:'Problem Solving',   val: report.problemSolvingScore || 0 },
-        { label:'HR & Culture Fit',  val: report.hrScore             || 0 },
-      ];
-      if (report.codeQualityScore) scoreMets.push({ label:'Code Quality', val:report.codeQualityScore });
-      scoreMets.forEach((m, idx) => {
-        const pct = Math.round((m.val/10)*100);
-        const barClr = pct>=70?'#16a34a':pct>=50?'#b45309':'#dc2626';
-        const txtClr = pct>=70?'#16a34a':pct>=50?'#b45309':'#dc2626';
-    %>
-    <div style="padding:13px 20px; border-bottom:<%= idx < scoreMets.length-1 ? '1px solid #f3f4f6' : 'none' %>; display:grid; grid-template-columns:1fr 200px 60px; gap:16px; align-items:center;">
-      <span style="font-size:13px; font-weight:500; color:#374151;"><%= m.label %></span>
-      <div style="height:6px; background:#e5e7eb; border-radius:999px; overflow:hidden;">
-        <div style="height:100%; width:<%= pct %>%; background:<%= barClr %>; border-radius:999px;"></div>
-      </div>
-      <span style="font-family:Poppins,sans-serif; font-size:14px; font-weight:700; color:<%= txtClr %>; text-align:right;"><%= m.val %>/10</span>
-    </div>
-    <% }); %>
-  </div>
-
-  <!-- Charts -->
-  <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px;">
-    <div style="border:1px solid #e5e7eb; border-radius:10px; padding:12px; background:#fafafa; display:flex; align-items:center; justify-content:center; min-height:220px;">
-      <img src="<%= radarChartUrl %>" alt="Skills Radar" style="max-height:200px; width:auto;" />
-    </div>
-    <div style="border:1px solid #e5e7eb; border-radius:10px; padding:12px; background:#fafafa; display:flex; align-items:center; justify-content:center; min-height:220px;">
-      <img src="<%= barChartUrl %>" alt="Scores" style="max-height:200px; width:auto;" />
-    </div>
-  </div>
-
-  <!-- AI Evaluation -->
-  <% if (report.overallFeedback) { %>
-  <div style="border-left:3px solid #2563eb; padding:14px 18px; background:#f8faff; border-radius:0 8px 8px 0; border:1px solid #dbeafe; border-left-width:3px; margin-bottom:18px;">
-    <div style="font-size:9px; font-weight:700; color:#2563eb; text-transform:uppercase; letter-spacing:1.3px; margin-bottom:7px;">AI Evaluator Summary</div>
-    <p style="font-size:13px; color:#1e40af; line-height:1.75;"><%= report.overallFeedback %></p>
-  </div>
-  <% } %>
-
-  <!-- Strengths & Weaknesses -->
-  <% if (report.strengths && report.weaknesses) { %>
-  <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
-    <div style="border:1px solid #d1fae5; border-radius:10px; padding:18px;">
-      <div style="font-size:9px; font-weight:700; color:#059669; text-transform:uppercase; letter-spacing:1.3px; margin-bottom:12px;">Key Strengths</div>
-      <% report.strengths.forEach(s => { %>
-      <div style="display:flex; gap:8px; font-size:12px; color:#065f46; padding:5px 0; border-bottom:1px solid #ecfdf5; line-height:1.55;">
-        <span style="color:#16a34a; font-weight:700; flex-shrink:0; margin-top:1px;">+</span><span><%= s %></span>
-      </div>
-      <% }); %>
-    </div>
-    <div style="border:1px solid #fee2e2; border-radius:10px; padding:18px;">
-      <div style="font-size:9px; font-weight:700; color:#dc2626; text-transform:uppercase; letter-spacing:1.3px; margin-bottom:12px;">Areas to Improve</div>
-      <% report.weaknesses.forEach(w => { %>
-      <div style="display:flex; gap:8px; font-size:12px; color:#7f1d1d; padding:5px 0; border-bottom:1px solid #fef2f2; line-height:1.55;">
-        <span style="color:#dc2626; font-weight:700; flex-shrink:0; margin-top:1px;">–</span><span><%= w %></span>
-      </div>
-      <% }); %>
-    </div>
-  </div>
-  <% } %>
-
-  <div class="iv-footer">
-    <span>© 2026 InterviewAI. All rights reserved.</span><span>Page 2</span>
-  </div>
-</div>
-
-<!-- ── PAGE 3: PROCTORING (conditional) ──────────────────────────────────── -->
-<% if (report.violationCount > 0 || (report.violations && report.violations.length > 0)) { %>
-<div class="iv-page page-break">
-  <div class="sec-hdr">
-    <div><div class="sec-label">Section 2</div><div class="sec-title">Proctoring Report</div></div>
-    <div class="page-num">Page 3</div>
-  </div>
-
-  <div style="border:1px solid #fde68a; border-radius:10px; padding:16px 20px; margin-bottom:22px; display:flex; align-items:center; gap:14px; background:#fffbeb;">
-    <div style="width:38px; height:38px; border-radius:8px; background:#fef3c7; border:1px solid #fde68a; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:18px;">⚠</div>
+<!-- ── PAGE 2 · EXECUTIVE ASSESSMENT ──────────────────────────────────────── -->
+<div class="rp-page page-break">
+  <div class="rp-section-head">
     <div>
-      <div style="font-size:13px; font-weight:600; color:#78350f; margin-bottom:2px;"><%= report.violationCount || report.violations.length %> Violation(s) Detected</div>
-      <div style="font-size:12px; color:#92400e;">The candidate's environment was flagged during the assessment session.</div>
+      <div class="rp-eyebrow"><span class="rp-dot"></span> 01 · Assessment</div>
+      <h2>Executive assessment</h2>
+    </div>
+    <div class="rp-page-tag">Section 02</div>
+  </div>
+
+  <div class="rp-ai-panel">
+    <div class="rp-ai-head">
+      <span class="rp-ai-badge"><i></i><%= rpAiLabel %></span>
+      <span class="rp-muted">Narrative grounded in the full transcript</span>
+    </div>
+    <p class="rp-narrative"><%= report.overallFeedback || "No narrative was recorded for this session." %></p>
+    <div class="rp-rationale">
+      <span>Decision basis</span>
+      <%= report.recommendationRationale || ("Overall " + rpFmt(rpScoreValue) + "/10 from " + rpTotalQuestions + " reviewed question" + (rpTotalQuestions === 1 ? "" : "s") + ".") %>
     </div>
   </div>
 
-  <% if (report.violations && report.violations.length > 0) { %>
-  <table style="width:100%; border-collapse:collapse; border:1px solid #e5e7eb; border-radius:10px; overflow:hidden;">
-    <thead>
-      <tr style="background:#f9fafb;">
-        <th style="padding:12px 16px; text-align:left; font-size:10px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:0.8px; border-bottom:2px solid #e5e7eb; width:100px;">Time</th>
-        <th style="padding:12px 16px; text-align:left; font-size:10px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:0.8px; border-bottom:2px solid #e5e7eb; width:140px;">Type</th>
-        <th style="padding:12px 16px; text-align:left; font-size:10px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:0.8px; border-bottom:2px solid #e5e7eb;">Details</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% report.violations.forEach((v, i) => { %>
-      <tr style="background:<%= i%2===0?'#fff':'#f9fafb' %>;">
-        <td style="padding:11px 16px; font-size:11px; font-family:monospace; color:#6b7280; border-bottom:1px solid #f3f4f6;"><%= v.timestamp ? new Date(v.timestamp).toLocaleTimeString():'N/A' %></td>
-        <td style="padding:11px 16px; border-bottom:1px solid #f3f4f6;"><span style="font-size:9px; font-weight:700; text-transform:uppercase; padding:2px 8px; background:#f3f4f6; border:1px solid #e5e7eb; border-radius:4px; color:#374151; letter-spacing:0.5px;"><%= v.type %></span></td>
-        <td style="padding:11px 16px; font-size:12px; color:#374151; border-bottom:1px solid #f3f4f6;"><%= v.details||'—' %></td>
-      </tr>
+  <div class="rp-two-col">
+    <div class="rp-panel rp-list-panel">
+      <div class="rp-panel-title rp-ok">Verified strengths</div>
+      <% if (rpStrengths.length) { %>
+        <% rpStrengths.forEach((item) => { %>
+          <div class="rp-li"><span class="rp-li-mark">+</span><span><%= item %></span></div>
+        <% }); %>
+      <% } else { %>
+        <div class="rp-empty">No strengths were recorded by the evaluator.</div>
+      <% } %>
+    </div>
+    <div class="rp-panel rp-list-panel">
+      <div class="rp-panel-title rp-bad">Gaps &amp; risks</div>
+      <% if (rpWeaknesses.length) { %>
+        <% rpWeaknesses.forEach((item) => { %>
+          <div class="rp-li rp-li--bad"><span class="rp-li-mark">−</span><span><%= item %></span></div>
+        <% }); %>
+      <% } else { %>
+        <div class="rp-empty">No material gaps were recorded by the evaluator.</div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="rp-stat-strip">
+    <div class="rp-stat"><strong><%= rpTotalQuestions %></strong><span>Questions reviewed</span></div>
+    <div class="rp-stat"><strong><%= rpAnswered %></strong><span>Answered</span></div>
+    <div class="rp-stat"><strong><%= rpFollowups %></strong><span>Follow-up probes</span></div>
+    <div class="rp-stat"><strong><%= rpCodeSubmissions %></strong><span>Code submissions</span></div>
+    <div class="rp-stat"><strong><%= rpTotalWords %></strong><span>Words spoken</span></div>
+    <div class="rp-stat"><strong><%= rpFmtDuration(rpTotalTime) %></strong><span>Session time</span></div>
+    <div class="rp-stat"><strong style="color:<%= rpViolationCount > 0 ? "#F0B240" : "#34C77B" %>;"><%= rpViolationCount %></strong><span>Integrity flags</span></div>
+  </div>
+
+  <div class="rp-panel rp-notes-panel">
+    <div class="rp-panel-title">How the scores were computed</div>
+    <% if (rpNoteRows.length) { %>
+      <div class="rp-notes-grid">
+        <% rpNoteRows.forEach((row) => { %>
+          <div class="rp-note">
+            <b><%= row.label %></b>
+            <span><%= row.note %></span>
+          </div>
+        <% }); %>
+      </div>
+    <% } else { %>
+      <div class="rp-empty">Scores are the mean of the evaluator's per-question scores recorded during the interview.</div>
+    <% } %>
+    <div class="rp-note-foot">Dimension scores are deterministic means of real per-question evaluations. The narrative model never assigns or changes a score. Warm-up introductions are excluded from substantive averages when other questions exist.</div>
+  </div>
+
+  <footer class="rp-footer">
+    <span>IntervuSetu · Confidential candidate assessment</span>
+    <span class="rp-mono"><%= rpShortId %></span>
+    <span>02 · Assessment</span>
+  </footer>
+</div>
+
+<!-- ── PAGE 3 · COMPETENCY & SESSION ANALYTICS ────────────────────────────── -->
+<div class="rp-page page-break">
+  <div class="rp-section-head">
+    <div>
+      <div class="rp-eyebrow"><span class="rp-dot"></span> 02 · Evidence</div>
+      <h2>Competency matrix</h2>
+    </div>
+    <div class="rp-page-tag">Section 03</div>
+  </div>
+  <p class="rp-intro">Each row aggregates the questions that tested that topic. Evidence is quoted from the evaluator's notes on the strongest or weakest question in the group, depending on the verdict.</p>
+
+  <% if (rpSkillRows.length) { %>
+    <div class="rp-skill-table">
+      <div class="rp-skill-head"><span>Competency / questions</span><span>Score distribution &amp; evidence</span><span style="text-align:right;">Score</span><span style="text-align:center;">Verdict</span></div>
+      <% rpSkillRows.forEach((skill) => { %>
+        <div class="rp-skill-row">
+          <div>
+            <div class="rp-skill-name"><%= skill.skill %></div>
+            <div class="rp-skill-refs"><%= rpArray(skill.questionRefs).join(" · ") || "—" %></div>
+          </div>
+          <div>
+            <div class="rp-bar"><div style="width:<%= Math.round(Math.min(10, Math.max(0, rpNum(skill.score) || 0)) * 10) %>%; background:<%= rpToneHex(skill.score) %>;"></div></div>
+            <% if (skill.evidence) { %><div class="rp-skill-evidence"><%= skill.evidence %></div><% } %>
+          </div>
+          <div class="rp-skill-score" style="color:<%= rpToneHex(skill.score) %>;"><%= rpFmt(skill.score) %></div>
+          <div><div class="rp-verdict rp-verdict--<%= rpTone(skill.score) %>"><%= skill.verdict || (rpTone(skill.score) === "ok" ? "Strong" : rpTone(skill.score) === "bad" ? "Needs work" : "Developing") %></div></div>
+        </div>
       <% }); %>
-    </tbody>
-  </table>
+    </div>
+  <% } else { %>
+    <div class="rp-panel"><div class="rp-empty">No competency groups were available for this report.</div></div>
   <% } %>
 
-  <div class="iv-footer">
-    <span>© 2026 InterviewAI. All rights reserved.</span><span>Page 3</span>
+  <div class="rp-subhead"><h3>Question mix</h3><span>Scored questions only</span></div>
+  <% if (rpTypeRows.length) { %>
+    <div class="rp-type-table">
+      <% rpTypeRows.forEach((row) => { %>
+        <div class="rp-type-row">
+          <div class="rp-type-label"><%= row.label %></div>
+          <div class="rp-type-count"><%= row.count %> question<%= row.count === 1 ? "" : "s" %></div>
+          <div class="rp-type-avg" style="color:<%= rpToneHex(row.avg) %>;"><%= rpFmt(row.avg) %></div>
+          <div class="rp-bar"><div style="width:<%= Math.round(Math.min(10, Math.max(0, row.avg)) * 10) %>%; background:<%= rpToneHex(row.avg) %>;"></div></div>
+        </div>
+      <% }); %>
+    </div>
+  <% } else { %>
+    <div class="rp-panel"><div class="rp-empty">No scored question types were recorded.</div></div>
+  <% } %>
+
+  <div class="rp-subhead"><h3>Session delivery</h3><span>Recorded by the platform</span></div>
+  <div class="rp-delivery-grid">
+    <div class="rp-delivery">
+      <b><%= rpFmtDuration(rpTotalTime) %></b>
+      <span>Session duration</span>
+      <small><%= rpTargetDuration ? "Target was " + rpTargetDuration + " minutes." : "No target duration was configured." %></small>
+    </div>
+    <div class="rp-delivery">
+      <b><%= rpFmtDuration(rpAvgSeconds) %></b>
+      <span>Average per question</span>
+      <small>Based on <%= rpTotalQuestions %> reviewed question<%= rpTotalQuestions === 1 ? "" : "s" %>.</small>
+    </div>
+    <div class="rp-delivery">
+      <b><%= rpSkipped %></b>
+      <span>Questions skipped</span>
+      <small><%= rpSkipped ? "Skipped questions score 0 and lower the overall average." : "No questions were skipped." %></small>
+    </div>
+    <div class="rp-delivery">
+      <b><%= rpFollowups %></b>
+      <span>Follow-up probes</span>
+      <small>Adaptive probes generated from the candidate's own answers.</small>
+    </div>
+    <div class="rp-delivery">
+      <b><%= rpCodeSubmissions %></b>
+      <span>Code submissions</span>
+      <small>Every submission is reproduced in the evidence section.</small>
+    </div>
+    <div class="rp-delivery">
+      <b style="color:<%= report.autoSubmitted ? "#F0B240" : "#34C77B" %>;"><%= report.autoSubmitted ? "Yes" : "No" %></b>
+      <span>Auto-submitted</span>
+      <small><%= report.autoSubmitted ? "The session ended automatically after a proctoring or focus event." : "The session was submitted by the candidate." %></small>
+    </div>
   </div>
+
+  <div class="rp-integrity">
+    <div class="rp-subhead" style="margin-top:0;"><h3>Integrity &amp; proctoring</h3><span><%= rpViolationCount %> flag<%= rpViolationCount === 1 ? "" : "s" %></span></div>
+    <% if (rpViolationCount > 0) { %>
+      <div class="rp-integrity-banner rp-integrity-banner--warn">The proctoring layer recorded events during this session. Review the timeline below alongside the candidate's explanation.</div>
+      <% if (rpViolations.length) { %>
+        <div class="rp-violence-list">
+          <% rpViolations.slice(0, 12).forEach((violation) => { %>
+            <div class="rp-violence-row">
+              <b><%= String(violation.type || "event").replace(/_/g, " ") %></b>
+              <span><%= rpFmtWhen(violation.timestamp) %><%= violation.details ? " · " + violation.details : "" %></span>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+      <% if (rpViolations.length > 12) { %><div class="rp-closing">+ <%= rpViolations.length - 12 %> more event<%= rpViolations.length - 12 === 1 ? "" : "s" %> recorded in the platform audit log.</div><% } %>
+    <% } else { %>
+      <div class="rp-integrity-banner rp-integrity-banner--ok">No proctoring violations were recorded. Camera, focus and fullscreen checks remained within the permitted thresholds for this session.</div>
+    <% } %>
+  </div>
+
+  <footer class="rp-footer">
+    <span>IntervuSetu · Confidential candidate assessment</span>
+    <span class="rp-mono"><%= rpShortId %></span>
+    <span>03 · Evidence</span>
+  </footer>
 </div>
-<% } %>
 
-<!-- ── PAGE 4+: QUESTION ANALYSIS ─────────────────────────────────────────── -->
-<div class="iv-page">
-  <%
-    const hasViol = report.violationCount>0||(report.violations&&report.violations.length>0);
-    const sNum = hasViol?3:2, pNum = hasViol?4:3;
-  %>
-  <div class="sec-hdr">
-    <div><div class="sec-label">Section <%= sNum %></div><div class="sec-title">Detailed Question Analysis</div></div>
-    <div class="page-num">Page <%= pNum %></div>
+<!-- ── PAGE 4 · APPLIED-FOR CONTEXT & ACTION PLAN ─────────────────────────── -->
+<div class="rp-page page-break">
+  <div class="rp-section-head">
+    <div>
+      <div class="rp-eyebrow"><span class="rp-dot"></span> 03 · Context</div>
+      <h2>What the candidate applied for</h2>
+    </div>
+    <div class="rp-page-tag">Section 04</div>
   </div>
 
-  <% report.questionBreakdown.forEach((q, i) => {
-    const sc     = q.score || 0;
-    const pct    = Math.round((sc/10)*100);
-    const scClr  = sc>=8?'#16a34a':sc>=5?'#b45309':'#dc2626';
-    const scBg   = sc>=8?'#f0fdf4':sc>=5?'#fffbeb':'#fef2f2';
-    const scBdr  = sc>=8?'#bbf7d0':sc>=5?'#fcd34d':'#fecaca';
-    const barClr = sc>=8?'#16a34a':sc>=5?'#b45309':'#dc2626';
-    const accentL= sc>=8?'#16a34a':sc>=5?'#b45309':'#dc2626';
-    const qTL    = String(q.questionType||'theory').replace(/_/g,' ').toUpperCase();
-  %>
-  <div class="no-break" style="border:1px solid #e5e7eb; border-radius:10px; margin-bottom:16px; overflow:hidden; background:#fff;">
-
-    <!-- Card top bar colored by score -->
-    <div style="height:3px; background:<%= accentL %>;"></div>
-
-    <div style="padding:20px 22px;">
-      <!-- Header row -->
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span style="font-family:Poppins,sans-serif; font-size:12px; font-weight:700; color:#1e3a5f; background:#eff6ff; border:1px solid #bfdbfe; padding:3px 11px; border-radius:5px;">Q<%= i+1 %></span>
-          <span style="font-size:9px; font-weight:700; color:#6b7280; background:#f3f4f6; border:1px solid #e5e7eb; padding:2px 9px; border-radius:4px; text-transform:uppercase; letter-spacing:0.6px;"><%= qTL %></span>
-          <% if (q.difficulty) { %>
-          <span style="font-size:9px; font-weight:600; color:#374151; background:#f9fafb; border:1px solid #e5e7eb; padding:2px 9px; border-radius:4px; text-transform:uppercase;"><%= q.difficulty %></span>
-          <% } %>
-          <% if (q.topic) { %>
-          <span style="font-size:9px; font-weight:600; color:#2563eb; background:#eff6ff; border:1px solid #bfdbfe; padding:2px 9px; border-radius:4px;"><%= q.topic %></span>
-          <% } %>
+  <div class="rp-two-col">
+    <div class="rp-panel">
+      <div class="rp-panel-title">Role &amp; session setup</div>
+      <div class="rp-kv">
+        <div><span>Role</span><strong><%= rpRole %></strong></div>
+        <% if (rpJobTitle) { %><div><span>Job title</span><strong><%= rpJobTitle %></strong></div><% } %>
+        <div><span>Experience level</span><strong><%= rpLevel || "Not specified" %></strong></div>
+        <div><span>Interview round</span><strong><%= rpRound %></strong></div>
+        <div><span>Difficulty</span><strong><%= rpDifficulty %></strong></div>
+        <div><span>Target duration</span><strong><%= rpTargetDuration ? rpTargetDuration + " minutes" : "Not set" %></strong></div>
+        <div><span>Company</span><strong><%= rpCompany || "Not specified" %></strong></div>
+        <div><span>Experience on file</span><strong><%= rpAppliedYears != null ? rpAppliedYears + " years" : "Not specified" %></strong></div>
+      </div>
+      <% if (rpTechStack.length) { %>
+        <div class="rp-resume-block">
+          <span>Declared tech stack</span>
+          <div class="rp-stack" style="margin-top:0;">
+            <% rpTechStack.forEach((tech) => { %><span><%= tech %></span><% }); %>
+          </div>
         </div>
-        <div style="background:<%= scBg %>; border:1px solid <%= scBdr %>; border-radius:7px; padding:5px 14px; flex-shrink:0;">
-          <span style="font-family:Poppins,sans-serif; font-size:18px; font-weight:800; color:<%= scClr %>; line-height:1;"><%= sc %></span><span style="font-size:11px; color:#9ca3af; font-weight:500;">/10</span>
+      <% } %>
+      <% if (rpCalibration.length) { %>
+        <div class="rp-calibration">
+          <div class="rp-panel-title" style="margin-top:4mm;">Calibration answers</div>
+          <% rpCalibration.forEach((item) => { %>
+            <div class="rp-calibration-row">
+              <span><%= item.question || "Setup question" %></span>
+              <strong><%= item.answer || "—" %></strong>
+            </div>
+          <% }); %>
         </div>
-      </div>
-
-      <!-- Progress bar -->
-      <div style="height:4px; background:#f3f4f6; border-radius:999px; overflow:hidden; margin-bottom:14px;">
-        <div style="height:100%; width:<%= pct %>%; background:<%= barClr %>; border-radius:999px;"></div>
-      </div>
-
-      <!-- Question -->
-      <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:12px 15px; margin-bottom:10px;">
-        <div style="font-size:9px; font-weight:700; color:#9ca3af; text-transform:uppercase; letter-spacing:1.2px; margin-bottom:5px;">Question</div>
-        <p style="font-size:13px; font-weight:500; color:#111827; line-height:1.65; margin:0;"><%= q.question %></p>
-      </div>
-
-      <!-- Candidate answer -->
-      <div style="background:#f0f6ff; border:1px solid #dbeafe; border-radius:8px; padding:12px 15px; margin-bottom:10px;">
-        <div style="font-size:9px; font-weight:700; color:#2563eb; text-transform:uppercase; letter-spacing:1.2px; margin-bottom:5px;">Candidate's Answer</div>
-        <p style="font-size:13px; color:#1e3a5f; line-height:1.65; margin:0; white-space:pre-wrap;"><%= q.userAnswer||'No answer recorded.' %></p>
-      </div>
-
-      <% if (q.userCode) { %>
-      <div style="background:#0f172a; border-radius:8px; padding:12px 15px; margin-bottom:10px;">
-        <div style="font-size:9px; font-weight:700; color:#60a5fa; text-transform:uppercase; letter-spacing:1.2px; margin-bottom:7px;">Code Submission</div>
-        <pre style="font-size:11px; color:#e2e8f0; margin:0; white-space:pre-wrap; font-family:'Courier New',monospace; line-height:1.55;"><%= q.userCode %></pre>
-      </div>
       <% } %>
+    </div>
 
-      <!-- AI feedback -->
-      <% if (q.feedback) { %>
-      <div style="border-left:3px solid #6b7280; padding:11px 15px; background:#f9fafb; border-radius:0 7px 7px 0; border:1px solid #e5e7eb; border-left-width:3px; margin-bottom:10px;">
-        <div style="font-size:9px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:1.2px; margin-bottom:5px;">Evaluator Notes</div>
-        <p style="font-size:12px; color:#374151; line-height:1.7; margin:0;"><%= q.feedback %></p>
-      </div>
-      <% } %>
-
-      <!-- Ideal answer -->
-      <% if (q.idealAnswer) { %>
-      <div style="border-left:3px solid #16a34a; padding:11px 15px; background:#f0fdf4; border-radius:0 7px 7px 0; border:1px solid #d1fae5; border-left-width:3px;">
-        <div style="font-size:9px; font-weight:700; color:#16a34a; text-transform:uppercase; letter-spacing:1.2px; margin-bottom:5px;">Model Answer</div>
-        <p style="font-size:12px; color:#14532d; line-height:1.7; margin:0;"><%= q.idealAnswer %></p>
-      </div>
+    <div class="rp-panel">
+      <div class="rp-panel-title">Resume on file</div>
+      <% if (rpResume.headline || rpResume.summary || rpResumeSkills.length || rpResumeExperience.length || rpResumeEducation.length || rpResumeProjects.length) { %>
+        <% if (rpResume.headline) { %><div class="rp-resume-headline"><%= rpResume.headline %></div><% } %>
+        <% if (rpResume.summary) { %><div class="rp-resume-summary"><%= rpResume.summary %></div><% } %>
+        <% if (rpResumeSkills.length) { %>
+          <div class="rp-resume-block">
+            <span>Skills</span>
+            <div class="rp-stack" style="margin-top:0;">
+              <% rpResumeSkills.slice(0, 16).forEach((skill) => { %><span><%= skill %></span><% }); %>
+            </div>
+          </div>
+        <% } %>
+        <% if (rpResumeExperience.length) { %>
+          <div class="rp-resume-block">
+            <span>Experience</span>
+            <% rpResumeExperience.slice(0, 5).forEach((item) => { %>
+              <div class="rp-resume-item"><%= [item.title, item.company, item.period].filter(Boolean).join(" · ") %></div>
+            <% }); %>
+          </div>
+        <% } %>
+        <% if (rpResumeEducation.length) { %>
+          <div class="rp-resume-block">
+            <span>Education</span>
+            <% rpResumeEducation.slice(0, 4).forEach((item) => { %><div class="rp-resume-item"><%= item %></div><% }); %>
+          </div>
+        <% } %>
+        <% if (rpResumeProjects.length) { %>
+          <div class="rp-resume-block">
+            <span>Projects</span>
+            <% rpResumeProjects.slice(0, 4).forEach((item) => { %><div class="rp-resume-item"><%= item %></div><% }); %>
+          </div>
+        <% } %>
+      <% } else { %>
+        <div class="rp-empty">No CV was attached to this interview. The assessment is based on the transcript alone.</div>
       <% } %>
     </div>
   </div>
+
+  <div class="rp-two-col" style="margin-top:4mm;">
+    <div class="rp-panel rp-list-panel">
+      <div class="rp-panel-title rp-warn">Priority action plan</div>
+      <% if (rpImprovements.length) { %>
+        <% rpImprovements.forEach((item) => { %>
+          <div class="rp-li"><span class="rp-li-mark" style="color:#F0B240;">→</span><span><%= item %></span></div>
+        <% }); %>
+      <% } else { %>
+        <div class="rp-empty">No specific improvement actions were generated for this session.</div>
+      <% } %>
+    </div>
+    <div class="rp-panel rp-list-panel">
+      <div class="rp-panel-title">Topics to revisit</div>
+      <% if (rpTopics.length) { %>
+        <div class="rp-stack" style="margin-top:0;">
+          <% rpTopics.forEach((topic) => { %><span><%= topic %></span><% }); %>
+        </div>
+      <% } else { %>
+        <div class="rp-empty">No weak topics were identified from the recorded answers.</div>
+      <% } %>
+      <div class="rp-closing">Use these topics with the action plan. Each recommendation is linked to the questions that exposed the gap.</div>
+    </div>
+  </div>
+
+  <footer class="rp-footer">
+    <span>IntervuSetu · Confidential candidate assessment</span>
+    <span class="rp-mono"><%= rpShortId %></span>
+    <span>04 · Context</span>
+  </footer>
+</div>
+
+<!-- ── PAGE 5+ · QUESTION-BY-QUESTION EVIDENCE ────────────────────────────── -->
+<div class="rp-page rp-flow">
+  <div class="rp-section-head">
+    <div>
+      <div class="rp-eyebrow"><span class="rp-dot"></span> 04 · Transcript</div>
+      <h2>Question-by-question analysis</h2>
+    </div>
+    <div class="rp-page-tag"><%= rpBreakdown.length %> reviewed question<%= rpBreakdown.length === 1 ? "" : "s" %></div>
+  </div>
+  <p class="rp-intro">Every main question, follow-up probe, spoken answer and code submission appears below in the order it occurred, together with the evaluator's score, notes and the reference model answer where one was recorded.</p>
+
+  <% rpBreakdown.forEach((q, i) => { %>
+    <%
+      const qIndex = q.index || i + 1;
+      const qScore = rpNum(q.score);
+      const qType = rpTypeLabel[q.questionType] || rpTitleCase(q.questionType || "Theory");
+      const qTurns = rpArray(q.turns).length ? rpArray(q.turns) : [{
+        kind: "main",
+        question: q.question || "",
+        answer: q.userAnswer || "",
+        code: q.userCode || "",
+        score: qScore
+      }];
+      const qStrengths = rpArray(q.strengths);
+      const qWeaknesses = rpArray(q.weaknesses);
+    %>
+    <section class="rp-qcard">
+      <div class="rp-qhead">
+        <span class="rp-qref">Q<%= qIndex %></span>
+        <div class="rp-qmeta">
+          <span class="rp-chip rp-chip--sm"><%= qType %></span>
+          <% if (q.topic) { %><span class="rp-chip rp-chip--sm rp-chip--accent"><%= q.topic %></span><% } %>
+          <% if (q.difficulty) { %><span class="rp-chip rp-chip--sm"><%= q.difficulty %></span><% } %>
+          <% if (q.isIntro) { %><span class="rp-chip rp-chip--sm">Warm-up · excluded from averages</span><% } %>
+          <% if (q.status === "skipped") { %><span class="rp-status rp-status--skipped">Skipped · 0</span><% } %>
+          <% if (q.status === "incomplete") { %><span class="rp-status rp-status--incomplete">Incomplete</span><% } %>
+        </div>
+        <div class="rp-qscore">
+          <strong style="color:<%= rpToneHex(qScore) %>;"><%= rpFmt(qScore) %></strong><span> / 10</span>
+        </div>
+      </div>
+
+      <div class="rp-qbody">
+        <% qTurns.forEach((turn, turnIndex) => { %>
+          <%
+            const isFollow = turn.kind === "followup";
+            const turnScore = rpNum(turn.score);
+            const followNumber = turnIndex;
+          %>
+          <div class="rp-turn">
+            <div class="rp-turn-head">
+              <span class="rp-turn-kind <%= isFollow ? "rp-turn-kind--follow" : "" %>"><%= isFollow ? "Follow-up " + followNumber : "Question" %></span>
+              <% if (turnScore != null) { %><span class="rp-turn-score">SCORED <%= rpFmt(turnScore) %> / 10</span><% } %>
+            </div>
+            <p class="<%= isFollow ? "rp-follow-q" : "rp-question" %>"><%= turn.question || q.question || "Question text unavailable." %></p>
+            <% if (turn.answer) { %>
+              <div class="rp-answer">
+                <div class="rp-answer-label">Candidate answer</div>
+                <p><%= turn.answer %></p>
+              </div>
+            <% } else if (!turn.code) { %>
+              <div class="rp-empty">No answer was recorded for this turn.</div>
+            <% } %>
+            <% if (turn.code) { %>
+              <div class="rp-code">
+                <div class="rp-code-head"><span>Code submission</span><span class="rp-mono"><%= String(turn.code).split("\n").length %> lines</span></div>
+                <pre><%= turn.code %></pre>
+              </div>
+            <% } %>
+          </div>
+        <% }); %>
+
+        <% if (q.feedback) { %>
+          <div class="rp-eval">
+            <div class="rp-eval-label">Evaluator notes</div>
+            <p><%= q.feedback %></p>
+          </div>
+        <% } %>
+
+        <% if (qStrengths.length || qWeaknesses.length) { %>
+          <div class="rp-q-tags">
+            <% qStrengths.forEach((item) => { %><span class="rp-tag rp-tag--ok"><%= item %></span><% }); %>
+            <% qWeaknesses.forEach((item) => { %><span class="rp-tag rp-tag--bad"><%= item %></span><% }); %>
+          </div>
+        <% } %>
+
+        <% if (q.idealAnswer) { %>
+          <div class="rp-model">
+            <div class="rp-model-label">Reference model answer</div>
+            <p><%= q.idealAnswer %></p>
+          </div>
+        <% } %>
+      </div>
+    </section>
   <% }); %>
 
-  <div class="iv-footer">
-    <span>© 2026 InterviewAI. All rights reserved.</span><span>End of Report</span>
-  </div>
+  <% if (!rpBreakdown.length) { %>
+    <div class="rp-panel"><div class="rp-empty">No completed or answered questions were available for analysis.</div></div>
+  <% } %>
+
+  <footer class="rp-footer">
+    <span>IntervuSetu · Confidential candidate assessment</span>
+    <span class="rp-mono"><%= rpShortId %></span>
+    <span>05 · Transcript</span>
+  </footer>
 </div>
 
+<!-- ── PAGE 6 · METHODOLOGY & DISCLOSURE ──────────────────────────────────── -->
+<div class="rp-page rp-break-before">
+  <div class="rp-section-head">
+    <div>
+      <div class="rp-eyebrow"><span class="rp-dot"></span> 05 · Method</div>
+      <h2>How this report was produced</h2>
+    </div>
+    <div class="rp-page-tag">Section 06</div>
+  </div>
+
+  <div class="rp-method-grid">
+    <div class="rp-method-card">
+      <h4>Evidence base</h4>
+      <p><%= rpTotalQuestions %> reviewed question<%= rpTotalQuestions === 1 ? "" : "s" %>, <%= rpFollowups %> adaptive follow-up probe<%= rpFollowups === 1 ? "" : "s" %>, <%= rpCodeSubmissions %> code submission<%= rpCodeSubmissions === 1 ? "" : "s" %> and <%= rpTotalWords %> spoken words. Each answer was scored at the moment it was given; the report is reconstructed from the stored transcript, not from memory or a summary alone.</p>
+    </div>
+    <div class="rp-method-card">
+      <h4>Scoring model</h4>
+      <p>Overall is the mean of substantive question scores, excluding the warm-up introduction. Technical is the mean of coding, theory and system-design questions. Problem solving aggregates coding and system-design questions, falling back to theory when neither exists. Communication uses the HR/behavioural mean when that round was present, otherwise a disclosed response-completeness index.</p>
+    </div>
+    <div class="rp-method-card">
+      <h4>Narrative model</h4>
+      <p><% if (rpAiReady) { %>The written assessment was synthesised by Qwen 2.5 0.5B Instruct running locally on the host machine. It received the CV snapshot, calibration answers, declared role and stack, computed metrics, and every question, follow-up, answer and code submission. It writes narrative only; it never assigns a score.<% } else { %>The written assessment was assembled deterministically from the per-question evaluations in this report. A validated local-model narrative was not available for this session, so no AI-authored claims are presented as fact.<% } %></p>
+    </div>
+    <div class="rp-method-card">
+      <h4>Integrity &amp; disclosure</h4>
+      <p><%= rpViolationCount %> proctoring flag<%= rpViolationCount === 1 ? "" : "s" %> recorded. Auto-submitted: <%= report.autoSubmitted ? "yes" : "no" %>. Session duration <%= rpFmtDuration(rpTotalTime) %><%= rpTargetDuration ? " against a " + rpTargetDuration + "-minute target" : "" %>. Report generated <%= rpFmtWhen(report.createdAt) %>. Candidate data is confidential and should be handled under the organisation's assessment policy.</p>
+    </div>
+  </div>
+
+  <div class="rp-limits">
+    <div class="rp-panel-title" style="margin-bottom:2mm;">Interpretation limits</div>
+    <div class="rp-limit"><b>Judgement, not psychometrics.</b><span>Scores are evaluator judgements on a 0–10 scale for this specific interview; they are not standardised psychometric results.</span></div>
+    <div class="rp-limit"><b>Evidence coverage.</b><span>A strong answer demonstrates what the candidate chose to say. Unasked topics and unobserved skills are not assessed.</span></div>
+    <div class="rp-limit"><b>Communication index.</b><span><%= rpScoreNotes.communication || "Communication is derived from observed response completeness and follow-up responsiveness when no HR round was present." %></span></div>
+    <div class="rp-limit"><b>Skipped questions.</b><span>Skipped questions receive 0/10 and reduce the overall average; they are identified individually in the evidence section.</span></div>
+    <div class="rp-limit"><b>Model answers.</b><span>Reference answers are one valid solution, not the only correct solution. Alternative correct approaches may not be reflected in the ideal-answer text.</span></div>
+    <div class="rp-limit"><b>AI narrative.</b><span>AI-authored text is grounded in the supplied transcript but should be read alongside the evidence, not as a substitute for it.</span></div>
+  </div>
+
+  <div class="rp-final">
+    <div class="rp-final-head">
+      <h3>Final recommendation</h3>
+      <span class="rp-rec rp-rec--<%= rpRecTone %>"><%= rpRecLabel %></span>
+    </div>
+    <p><%= report.recommendationRationale || ("Overall " + rpFmt(rpScoreValue) + "/10 across the reviewed questions.") %></p>
+  </div>
+
+  <div class="rp-closing">Generated by IntervuSetu on <%= rpGenerateDate %>. Report reference <span class="rp-mono"><%= rpReportId %></span>. This document contains confidential candidate assessment data.</div>
+
+  <footer class="rp-footer">
+    <span>IntervuSetu · End of report</span>
+    <span class="rp-mono"><%= rpShortId %></span>
+    <span>06 · Method</span>
+  </footer>
+</div>
 <% } %>
 
 </body>

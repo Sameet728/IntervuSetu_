@@ -120,8 +120,12 @@ export default function DashboardPage() {
       const res = await startPrebuiltInterview(id)
       toast.success('Ready-made interview loaded instantly!')
       navigate(`/interview/${res.data.data.interviewId}/room`)
-    } catch {
-      toast.error('Failed to start interview')
+    } catch (err) {
+      if (err.response?.data?.requiresUpgrade) {
+        setShowUpgradeModal(true)
+      } else {
+        toast.error(err.response?.data?.message || 'Failed to start interview')
+      }
     } finally {
       setStartingPrebuilt(null)
     }

@@ -16,6 +16,7 @@ try {
 const {
   evaluateAnswerFallback,
   generateFollowupFallback,
+  streamFollowupFallback,
   generateHintFallback,
   clarifyQuestionFallback,
   classifyCandidateIntent,
@@ -98,9 +99,11 @@ async function evaluateAnswerWithLangChain({
   role = "Software Engineer",
   techStack = [],
 }) {
+  const isPeopleRound = questionType === "hr" || questionType === "behavioral";
+
   // Always try local first (fastest, $0 cost, unlimited)
   try {
-    const localResult = await evaluateAnswerFallback({ question, expectedAnswer, topic, userAnswer, code, role, techStack });
+    const localResult = await evaluateAnswerFallback({ question, questionType, expectedAnswer, topic, userAnswer, code, role, techStack });
     if (localResult && (localResult.score !== undefined)) {
       console.log(`⚡ Evaluated via on-device AI (${localResult.score}/10)`);
       return localResult;
@@ -112,17 +115,20 @@ async function evaluateAnswerWithLangChain({
   // LangChain Gemini fallback
   const model = getLangChainModel(0.2);
   if (!model) {
-    return await evaluateAnswerFallback({ question, expectedAnswer, topic, userAnswer, code, role, techStack });
+    return await evaluateAnswerFallback({ question, questionType, expectedAnswer, topic, userAnswer, code, role, techStack });
   }
 
   if (!ChatPromptTemplate) {
-    return await evaluateAnswerFallback({ question, expectedAnswer, topic, userAnswer, code, role, techStack });
+    return await evaluateAnswerFallback({ question, questionType, expectedAnswer, topic, userAnswer, code, role, techStack });
   }
 
   const prompt = ChatPromptTemplate.fromMessages([
     [
       "system",
-      `You are a strict, senior technical bar raiser evaluating a candidate's answer for a {role} position.
+      isPeopleRound
+        ? `You are a senior HR and behavioural interviewer evaluating a candidate's answer for a {role} position.
+Judge relevance, ownership, specificity, structure (STAR), self-awareness, and communication. Do not judge technical stack knowledge. Always return a structured response.`
+        : `You are a strict, senior technical bar raiser evaluating a candidate's answer for a {role} position.
 Evaluate depth, practical tradeoffs, and operational edge cases. Always return a structured response.`
     ],
     [
@@ -167,23 +173,43 @@ Provide an objective evaluation.`
     return evaluation;
   } catch (err) {
     console.warn(`⚠️ LangChain evaluation failed (${err.message}). Using Local AI.`);
-    return await evaluateAnswerFallback({ question, userAnswer, code, role, techStack });
+    return await evaluateAnswerFallback({ question, questionType, userAnswer, code, role, techStack });
   }
 }
 
 // ─── 2. GENERATE FOLLOW-UP ───────────────────────────────────────────
 async function generateFollowupWithLangChain({
   question,
+  questionType = "theory",
   userAnswer = "",
   code = null,
   previousFollowups = [],
   role = "Software Engineer",
   techStack = [],
   pacing = null,
+  onToken = null,
 }) {
+  const isPeopleRound = questionType === "hr" || questionType === "behavioral";
+
+  // Streaming path: tokens reach the client while the local model is still
+  // generating, so speech can begin before the full question is ready.
+  if (typeof onToken === "function") {
+    try {
+      const streamed = await streamFollowupFallback(
+        { question, questionType, userAnswer, code: code || "", role, techStack, pacing },
+        onToken
+      );
+      if (streamed?.text) {
+        return { followupQuestion: streamed.text };
+      }
+    } catch (e) {
+      console.log("ℹ️ Streaming follow-up unavailable, using local fallback");
+    }
+  }
+
   // Always try local first (includes code context for coding questions and pacing)
   try {
-    const localFollowup = await generateFollowupFallback({ question, userAnswer, code: code || "", role, techStack, pacing });
+    const localFollowup = await generateFollowupFallback({ question, questionType, userAnswer, code: code || "", role, techStack, pacing });
     if (localFollowup) {
       console.log(`⚡ Cross-question generated via on-device AI`);
       // Normalize: if it's already a string, wrap it; if it's an object, return as-is
@@ -198,7 +224,7 @@ async function generateFollowupWithLangChain({
 
   const model = getLangChainModel(0.4);
   if (!model || !ChatPromptTemplate) {
-    const fallback = await generateFollowupFallback({ question, userAnswer, code: code || "", role, techStack, pacing });
+    const fallback = await generateFollowupFallback({ question, questionType, userAnswer, code: code || "", role, techStack, pacing });
     return typeof fallback === "string" ? { followupQuestion: fallback } : fallback;
   }
 
@@ -208,7 +234,11 @@ async function generateFollowupWithLangChain({
   const prompt = ChatPromptTemplate.fromMessages([
     [
       "system",
-      `You are an expert technical interviewer for a {role}.
+      isPeopleRound
+        ? `You are an experienced HR and behavioural interviewer for a {role}.
+${isShort ? `TIME IS LIMITED. Ask ONE concise probing question (under ${maxWords} words) that gets a concrete personal example.` : `Ask ONE probing follow-up that turns a general answer into a specific example: the situation, the candidate's own actions, the outcome, or what they learned. Keep it under ${maxWords} words.`}
+Never ask about technology, coding, architecture, or the tech stack. Do not repeat previous questions.`
+        : `You are an expert technical interviewer for a {role}.
 ${isShort ? `TIME IS LIMITED. Ask ONE very concise, rapid-fire probing question (MUST BE UNDER ${maxWords} WORDS). Avoid lengthy preambles.` : `Generate ONE sharp probing follow-up question to test edge cases or depth. Keep it under ${maxWords} words.`}
 Do not repeat previous questions.`
     ],
@@ -246,7 +276,7 @@ Generate the follow-up question.`
     return res;
   } catch (err) {
     console.warn(`⚠️ LangChain follow-up failed (${err.message}). Using Local AI.`);
-    const fallback = await generateFollowupFallback({ question, userAnswer, role });
+    const fallback = await generateFollowupFallback({ question, questionType, userAnswer, role });
     return typeof fallback === "string" ? { followupQuestion: fallback } : fallback;
   }
 }

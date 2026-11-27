@@ -53,11 +53,26 @@ const generateQuestions = async ({
   aiEngine = "groq", // "groq" or "qwen_local"
   groqApiKey = null,
   codingQCount = 1,
+  setupAnswers = [],
 }) => {
+  // `count` is the requested total including the self-intro question that is
+  // injected afterwards, so local generation must produce count - 1.
+  const nonIntroCount = Math.max(2, Number(count) - 1);
+
   // Option A: Explicit Local Qwen 2.5 0.5B (100% On-Device / Offline Mode)
   if (aiEngine === "qwen_local" || aiEngine === "local") {
-    console.log("⚡ Generating interview questions using Local Qwen 2.5 0.5B (On-Device)");
-    return await generateQuestionsFallback({ role, count, techStack, difficulty, experienceLevel });
+    console.log(`⚡ Generating ${interviewType} questions using Local Qwen 2.5 0.5B (On-Device)`);
+    return await generateQuestionsFallback({
+      role,
+      count: nonIntroCount,
+      techStack,
+      difficulty,
+      experienceLevel,
+      interviewType,
+      resumeText,
+      setupAnswers,
+      codingQCount,
+    });
   }
 
   // Option B: Groq Cloud LPU (Ultra-fast)
@@ -73,10 +88,21 @@ const generateQuestions = async ({
       resumeText,
       apiKey: groqApiKey,
       codingQCount,
+      setupAnswers,
     });
   } catch (groqErr) {
     console.warn(`⚠️ Groq question generation failed (${groqErr.message}). Falling back to Local Qwen 2.5.`);
-    return await generateQuestionsFallback({ role, count, techStack, difficulty, experienceLevel });
+    return await generateQuestionsFallback({
+      role,
+      count: nonIntroCount,
+      techStack,
+      difficulty,
+      experienceLevel,
+      interviewType,
+      resumeText,
+      setupAnswers,
+      codingQCount,
+    });
   }
 };
 

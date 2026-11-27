@@ -11,9 +11,21 @@ const {
   getPrebuiltInterviews,
   startPrebuiltInterview,
 } = require("../controllers/interviewController");
+const { extractResumeHandler } = require("../controllers/resumeController");
+const { getSetupQuestions } = require("../controllers/setupController");
 const { protect } = require("../middlewares/authMiddleware");
 const { createInterviewValidation } = require("../middlewares/validationMiddleware");
 const { checkUserPlan } = require("../middlewares/planMiddleware");
+const { resumeMemoryUpload } = require("../middlewares/uploadMiddleware");
+
+const uploadResume = (req, res, next) => {
+  resumeMemoryUpload.single("resume")(req, res, (error) => {
+    if (error) {
+      return res.status(400).json({ success: false, message: error.message || "Resume upload failed" });
+    }
+    next();
+  });
+};
 
 // PUBLIC — no auth required
 // GET /api/interviews/join/:shareCode → template info for join page
@@ -27,6 +39,12 @@ router.use(protect);
 
 // POST   /api/interviews/prebuilt/:id/start → start ready-made interview instantly
 router.post("/prebuilt/:id/start", checkUserPlan, startPrebuiltInterview);
+
+// POST   /api/interviews/resume/extract → parse a CV (text + OCR + local LLM)
+router.post("/resume/extract", uploadResume, extractResumeHandler);
+
+// POST   /api/interviews/setup-questions → quick AI calibration before generation
+router.post("/setup-questions", getSetupQuestions);
 
 // POST   /api/interviews/create       → create interview + generate questions
 router.post("/create", checkUserPlan, createInterviewValidation, createInterview);

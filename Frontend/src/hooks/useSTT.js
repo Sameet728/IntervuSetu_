@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 // ─── Timers ────────────────────────────────────────────────────────────
-const SILENCE_SUBMIT_MS     = 2200 // 2.2s of unbroken silence after speech → auto-submit
+const SILENCE_SUBMIT_MS     = 3000 // baseline pause before auto-submit
 const STILL_THERE_PROMPT_MS = 25000 // 25s of complete silence without speaking → gentle prompt
+
+const CONVERSATIONAL_RE = /(repeat|again|hint|clue|clarify|skip)/i
+
+// A finished answer needs less confirmation time than a half-formed thought.
+// Long, fluent answers submit fast; short ones keep the full 3s grace period.
+function silenceDelayFor(text, wordCount) {
+  if (CONVERSATIONAL_RE.test(text)) return 900
+  if (wordCount >= 40) return 1600
+  if (wordCount >= 25) return 1900
+  return SILENCE_SUBMIT_MS
+}
 
 export function useSTT({ onResult, onSilence, onStillThere }) {
   const [listening,       setListening]       = useState(false)
@@ -16,6 +27,7 @@ export function useSTT({ onResult, onSilence, onStillThere }) {
   const silenceTimer          = useRef(null)
   const finalTextRef          = useRef('')
   const hasSpokenRef          = useRef(false)
+  const silenceFiredRef       = useRef(false)
 
   // ⚠️ Keep callback refs fresh on EVERY render to eliminate stale closures
   const onResultRef     = useRef(onResult)
@@ -48,12 +60,10 @@ export function useSTT({ onResult, onSilence, onStillThere }) {
       return
     }
 
+    // Callers are often stale TTS callbacks. Decide from refs, never from the
+    // render-time listening flag, or a late onEnd restarts a live recognition.
+    if (isListeningDesiredRef.current && recognitionRef.current) return
     isListeningDesiredRef.current = true
-
-    // If already active, don't recreate
-    if (recognitionRef.current && listening) {
-      return
-    }
 
     // Clean up previous instance if any
     try {
@@ -85,6 +95,7 @@ export function useSTT({ onResult, onSilence, onStillThere }) {
 
       // Any speech resets the silence countdown
       clearTimeout(silenceTimer.current)
+      silenceFiredRef.current = false
 
       if (finalChunk) {
         finalTextRef.current += finalChunk
@@ -107,19 +118,21 @@ export function useSTT({ onResult, onSilence, onStillThere }) {
 
       const currentFullText = (finalTextRef.current + (interim ? ' ' + interim : '')).trim()
       const wordCount = currentFullText.split(/\s+/).filter(Boolean).length
-      const isConversational = /(repeat|again|hint|clue|clarify|skip)/i.test(currentFullText)
+      const isConversational = CONVERSATIONAL_RE.test(currentFullText)
 
       // Start silence countdown whenever candidate has spoken at least 2 words or a command
       if (wordCount >= 2 || isConversational) {
+        const delay = silenceDelayFor(currentFullText, wordCount)
         silenceTimer.current = setTimeout(() => {
-          if (isListeningDesiredRef.current && onSilenceRef.current) {
+          if (isListeningDesiredRef.current && onSilenceRef.current && !silenceFiredRef.current) {
             const answerToSubmit = (finalTextRef.current + (interim ? ' ' + interim : '')).trim()
             if (answerToSubmit) {
-              console.log('🎤 silenceTimer fired after unbroken pause:', wordCount, 'words')
+              silenceFiredRef.current = true
+              console.log('🎤 silenceTimer fired after unbroken pause:', wordCount, 'words in', delay, 'ms')
               onSilenceRef.current(answerToSubmit)
             }
           }
-        }, SILENCE_SUBMIT_MS)
+        }, delay)
       }
     }
 
@@ -133,12 +146,13 @@ export function useSTT({ onResult, onSilence, onStillThere }) {
     recognition.onend = () => {
       const currentFullText = (finalTextRef.current + (interimText ? ' ' + interimText : '')).trim()
       const wordCount = currentFullText.split(/\s+/).filter(Boolean).length
-      const isConversational = /(repeat|again|hint|clue|clarify|skip)/i.test(currentFullText)
+      const isConversational = CONVERSATIONAL_RE.test(currentFullText)
 
       // If candidate has completed a full response (>= 25 words or conversational command)
       // and Chrome ended on silence, trigger auto-submit!
-      if (isListeningDesiredRef.current && (wordCount >= 25 || isConversational)) {
+      if (isListeningDesiredRef.current && !silenceFiredRef.current && (wordCount >= 25 || isConversational)) {
         console.log('🎤 STT onend: Chrome detected end-of-speech with full answer (', wordCount, 'words). Auto-submitting!')
+        silenceFiredRef.current = true
         clearAllTimers()
         isListeningDesiredRef.current = false
         setListening(false)
@@ -156,7 +170,8 @@ export function useSTT({ onResult, onSilence, onStillThere }) {
             try {
               recognition.start()
             } catch {
-              // Re-bind fresh instance if current one locked
+              // The old instance is dead; drop it so start() can rebuild.
+              recognitionRef.current = null
               start()
             }
           }
@@ -173,7 +188,7 @@ export function useSTT({ onResult, onSilence, onStillThere }) {
     } catch {
       // already started or transitioning
     }
-  }, [startStillThereTimer, listening])
+  }, [startStillThereTimer])
 
   const stop = useCallback(() => {
     isListeningDesiredRef.current = false
@@ -195,6 +210,7 @@ export function useSTT({ onResult, onSilence, onStillThere }) {
   const reset = useCallback(() => {
     finalTextRef.current = ''
     hasSpokenRef.current = false
+    silenceFiredRef.current = false
     setTranscript('')
     setInterimText('')
     setShowStillThere(false)

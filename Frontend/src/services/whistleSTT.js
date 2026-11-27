@@ -1,3 +1,5 @@
+import { API_BASE_URL } from '../api/axios'
+
 /**
  * WhistleSTT - Client-side Rolling Audio Chunker and Neural Transcription Engine
  * 
@@ -55,7 +57,7 @@ export function arrayBufferToBase64(buffer) {
 
 export class WhistleRecorder {
   constructor(options = {}) {
-    this.apiBase = options.apiBase || 'http://localhost:5000/api/audio/whistle'
+    this.apiBase = options.apiBase || `${API_BASE_URL}/audio/whistle`
     this.directWhistleUrl = options.directWhistleUrl || 'http://localhost:5001'
     this.keywords = options.keywords || [
       'React', 'Fiber', 'Virtual DOM', 'Node.js', 'Express', 'MongoDB',

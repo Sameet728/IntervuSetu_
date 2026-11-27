@@ -3,6 +3,7 @@ const http = require("http");
 const app = require("./src/app");
 const connectDB = require("./src/config/db");
 const { initializeSocket } = require("./src/sockets/interviewSocket");
+const { ensureWhistleRunning } = require("./src/services/whistleProcessManager");
 
 // Fail startup immediately if JWT_SECRET is missing or empty
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.trim() === "") {
@@ -23,6 +24,11 @@ connectDB().then(() => {
         console.log(`\n🚀 Server running on port ${PORT} [${process.env.NODE_ENV}]`);
         console.log(`📡 WebSocket server ready`);
         console.log(`🗄️  MongoDB connected\n`);
+
+        // Automatically launch local AI engine in the background
+        ensureWhistleRunning().catch((err) => {
+            console.warn(`[Whistle AI] Auto-launch skipped or backgrounded:`, err.message);
+        });
     });
 }).catch((err) => {
     console.error("❌ Failed to start server:", err.message);

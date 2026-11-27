@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: intervusetu-backend
+    env: node
+    plan: free
+    rootDir: Backend
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_URL
+        value: https://intervusetu.vercel.app
+      - key: FRONTEND_URL
+        value: https://intervusetu.vercel.app
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: MONGO_URI
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: RAZORPAY_KEY_ID
+        value: rzp_test_dummykey_intervusetu
+      - key: RAZORPAY_KEY_SECRET
+        value: dummysecret_for_dev_intervusetu
+      - key: RAZORPAY_WEBHOOK_SECRET
+        value: dummy_webhook_secret_intervusetu_2026

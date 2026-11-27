@@ -97,6 +97,8 @@ const verifySignupOtp = async (req, res, next) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        role: user.role || "user",
+        plan: user.plan || "free",
         userType: user.userType,
         preferredTheme: user.preferredTheme,
         profilePicture: user.profilePicture,
@@ -137,6 +139,8 @@ const login = async (req, res, next) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        role: user.role || "user",
+        plan: user.plan || "free",
         userType: user.userType,
         preferredTheme: user.preferredTheme,
         profilePicture: user.profilePicture,
@@ -186,9 +190,11 @@ const updateProfile = async (req, res, next) => {
       
       try {
         const fs = require("fs");
-        const pdfParse = require("pdf-parse");
+        const { PDFParse } = require("pdf-parse");
         const dataBuffer = fs.readFileSync(req.file.path);
-        const data = await pdfParse(dataBuffer);
+        const parser = new PDFParse({ data: dataBuffer });
+        const data = await parser.getText();
+        await parser.destroy().catch(() => {});
         // Take up to 3000 chars to avoid prompt bloat
         updates.resumeText = data.text ? data.text.substring(0, 3000).trim() : "";
       } catch (err) {

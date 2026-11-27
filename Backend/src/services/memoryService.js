@@ -1,6 +1,24 @@
-const { generateSummary } = require("./geminiService");
-
 const SHORT_TERM_LIMIT = 3; // number of recent Q/A to keep verbatim
+const LONG_TERM_SUMMARY_LIMIT = 1200;
+
+/**
+ * Build a rolling summary synchronously. The previous implementation awaited
+ * Gemini here, adding an unpredictable network round-trip to every question
+ * after the third; a verbatim rolling window is instant and stays faithful.
+ */
+const buildFastSummary = (existingSummary, qa) => {
+  const question = String(qa.question || "").replace(/\s+/g, " ").trim().slice(0, 180);
+  const answer = String(qa.answer || "").replace(/\s+/g, " ").trim().slice(0, 260);
+  const score = Number(qa.score);
+  const line = `Q: ${question} | A: ${answer}${Number.isFinite(score) ? ` | Score: ${score}/10` : ""}`;
+  const combined = existingSummary ? `${existingSummary}\n${line}` : line;
+
+  if (combined.length <= LONG_TERM_SUMMARY_LIMIT) return combined;
+
+  const trimmed = combined.slice(-LONG_TERM_SUMMARY_LIMIT);
+  const firstBreak = trimmed.indexOf("\n");
+  return firstBreak >= 0 ? trimmed.slice(firstBreak + 1) : trimmed;
+};
 
 /**
  * Update the short-term memory and trigger summarization for long-term memory.
@@ -29,12 +47,7 @@ const updateMemory = async (interview, completedQA) => {
   // Once short-term exceeds limit, move oldest entry to long-term summary
   if (updatedShortTerm.length > SHORT_TERM_LIMIT) {
     const oldest = updatedShortTerm.shift(); // remove and get oldest
-
-    // Asynchronously update long-term summary
-    updatedLongTerm = await generateSummary({
-      existingSummary: longTermSummary,
-      newQA: oldest,
-    });
+    updatedLongTerm = buildFastSummary(longTermSummary, oldest);
   }
 
   return {

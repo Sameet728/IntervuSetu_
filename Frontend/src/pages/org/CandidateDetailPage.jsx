@@ -6,7 +6,7 @@ import OrgNavbar from '../../components/layout/OrgNavbar'
 import {
   ArrowLeft, User, Users, FileText, Shield, Clock, Code2, CheckCircle2, XCircle,
   AlertTriangle, ExternalLink, Download, ChevronRight, MessageSquare, Trophy, Zap,
-  Maximize2, ArrowLeftRight, Crosshair, Check, X,
+  Maximize2, ArrowLeftRight, Crosshair, Check, X, EyeOff, ScanFace, CameraOff,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import {
@@ -48,6 +48,9 @@ const RECOMMENDATION_CONFIG = {
 const VIOLATION_LABELS = {
   no_face:         { label: 'No Face Detected',  icon: User },
   multiple_faces:  { label: 'Multiple Faces',    icon: Users },
+  looking_away:    { label: 'Looking Away',      icon: EyeOff },
+  too_far:         { label: 'Too Far From Camera', icon: ScanFace },
+  camera_disabled: { label: 'Camera Disabled',   icon: CameraOff },
   fullscreen_exit: { label: 'Exited Fullscreen', icon: Maximize2 },
   tab_switch:      { label: 'Tab Switched',      icon: ArrowLeftRight },
   focus_lost:      { label: 'Focus Lost',        icon: Crosshair },
