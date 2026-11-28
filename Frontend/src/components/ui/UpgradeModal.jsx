@@ -35,10 +35,12 @@ export default function UpgradeModal({ isOpen, onClose }) {
 
   const handleSimulatePayment = async (orderId) => {
     setLoading(true)
+    const toastId = toast.loading('Processing Sandbox Demo Payment...')
     try {
+      await new Promise((r) => setTimeout(r, 600))
       const res = await simulateDummyPayment({ orderId })
       if (res.data?.success) {
-        toast.success('Successfully upgraded to Pro! Unlimited mock interviews unlocked.')
+        toast.success('Demo Payment Successful! Successfully upgraded to Pro!', { id: toastId })
         if (refreshUser) {
           await refreshUser()
         } else if (setUser) {
@@ -46,11 +48,11 @@ export default function UpgradeModal({ isOpen, onClose }) {
         }
         onClose()
       } else {
-        toast.error(res.data?.message || 'Payment simulation failed.')
+        toast.error(res.data?.message || 'Payment simulation failed.', { id: toastId })
       }
     } catch (err) {
       console.error('Payment simulation error:', err)
-      toast.error(err.response?.data?.message || 'Payment simulation error.')
+      toast.error(err.response?.data?.message || 'Payment simulation error.', { id: toastId })
     } finally {
       setLoading(false)
     }
@@ -70,7 +72,12 @@ export default function UpgradeModal({ isOpen, onClose }) {
       const { data: orderRes } = await createOrder()
       const order = orderRes.data
       const keyId = orderRes.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_dummykey_intervusetu'
-      const isDummy = Boolean(orderRes.isDummyMode || keyId.includes('dummy') || order?.id?.startsWith('order_dev_'))
+      const isDummy = Boolean(
+        orderRes.isDummyMode ||
+        keyId.includes('dummy') ||
+        order?.id?.startsWith('order_dev_') ||
+        order?.id?.startsWith('order_demo_')
+      )
 
       if (isDummy) {
         // Direct sandbox simulation for testing / demo keys
