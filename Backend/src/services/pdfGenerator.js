@@ -1,10 +1,10 @@
 const fs = require("fs");
 const path = require("path");
-const { generatePDFBuffer } = require("./pdfService");
+const { generatePDF } = require("../utils/pdfGenerator");
 
 /**
  * Generate the branded PDF report used for downloads and email attachments.
- * Uses the same detailed template as the in-app PDF so both stay identical.
+ * Uses the ultra-detailed template matching IntervuSetu Web UI.
  * Returns the absolute path to the generated PDF.
  */
 const generateReportPdf = async (report, user, interview) => {
@@ -16,7 +16,7 @@ const generateReportPdf = async (report, user, interview) => {
   }
 
   const filePath = path.join(reportsDir, filename);
-  const pdfBuffer = await generatePDFBuffer(report, user, false);
+  const pdfBuffer = await generatePDF(report, user, interview);
   await fs.promises.writeFile(filePath, pdfBuffer);
   return filePath;
 };

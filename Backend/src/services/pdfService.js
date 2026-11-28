@@ -1,6 +1,7 @@
 const puppeteer = require('puppeteer');
 const ejs = require('ejs');
 const path = require('path');
+const { generatePDF } = require('../utils/pdfGenerator');
 
 const generateQuickChartUrl = (chartConfig) => {
   const enc = encodeURIComponent(JSON.stringify(chartConfig));
@@ -62,7 +63,12 @@ const shlCategoryMap = {
   }
 };
 
-const generatePDFBuffer = async (report, user, isAptitude) => {
+const generatePDFBuffer = async (report, user, isAptitude, interview = null) => {
+  // For standard technical, behavioral, and HR interviews, use the ultra-detailed IntervuSetu branded generator
+  if (!isAptitude) {
+    return await generatePDF(report, user, interview);
+  }
+
   const templatePath = path.join(__dirname, '../templates/report.ejs');
   
   const formatTime = (secs) => {
@@ -189,53 +195,13 @@ const generatePDFBuffer = async (report, user, isAptitude) => {
     await browser.close();
     return pdfBuffer;
   } catch (err) {
-    console.warn(`⚠️ Puppeteer failed (${err.message}), falling back to PDFKit generator`);
-    return generatePDFKitFallback(report, user);
+    console.warn(`⚠️ Puppeteer failed (${err.message}), falling back to IntervuSetu PDF generator`);
+    return generatePDFKitFallback(report, user, interview);
   }
 };
 
-function generatePDFKitFallback(report, user) {
-  const PDFDocument = require('pdfkit');
-  return new Promise((resolve) => {
-    const doc = new PDFDocument({ margin: 40 });
-    const chunks = [];
-    doc.on('data', (chunk) => chunks.push(chunk));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-
-    doc.fontSize(22).fillColor('#1e293b').text('INTERVUSEETU - INTERVIEW REPORT', { align: 'center' });
-    doc.moveDown();
-    doc.fontSize(14).fillColor('#334155').text(`Candidate: ${user?.name || 'Candidate'}`);
-    doc.text(`Role: ${report.role || ''} (${report.experienceLevel || ''})`);
-    doc.text(`Overall Score: ${report.overallScore ?? 0}/10`);
-    doc.text(`Technical: ${report.technicalScore ?? 0}/10 | Communication: ${report.communicationScore ?? 0}/10`);
-    doc.text(`Recommendation: ${(report.recommendation || 'hire').toUpperCase()}`);
-    doc.moveDown();
-
-    doc.fontSize(15).fillColor('#0f172a').text('Strengths:');
-    (report.strengths || []).forEach((s) => doc.fontSize(10).fillColor('#16a34a').text(`• ${s}`));
-    doc.moveDown();
-
-    doc.fontSize(15).fillColor('#0f172a').text('Areas for Improvement:');
-    (report.weaknesses || []).forEach((w) => doc.fontSize(10).fillColor('#dc2626').text(`• ${w}`));
-    doc.moveDown();
-
-    if (report.overallFeedback) {
-      doc.fontSize(14).fillColor('#0f172a').text('Overall Feedback:');
-      doc.fontSize(10).fillColor('#475569').text(report.overallFeedback);
-      doc.moveDown();
-    }
-
-    if (report.questionBreakdown?.length) {
-      doc.fontSize(14).fillColor('#0f172a').text('Question Breakdown:');
-      report.questionBreakdown.forEach((q, i) => {
-        doc.fontSize(11).fillColor('#1e293b').text(`Q${i + 1} [${q.questionType}]: ${q.question} (Score: ${q.score}/10)`);
-        if (q.feedback) doc.fontSize(9).fillColor('#64748b').text(`Feedback: ${q.feedback}`);
-        doc.moveDown(0.5);
-      });
-    }
-
-    doc.end();
-  });
+async function generatePDFKitFallback(report, user, interview = null) {
+  return await generatePDF(report, user, interview);
 }
 
 module.exports = { generatePDFBuffer };

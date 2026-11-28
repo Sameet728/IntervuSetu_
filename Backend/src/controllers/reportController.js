@@ -79,8 +79,8 @@ const downloadReportPDF = async (req, res, next) => {
     if (!report.role) report.role = interview.role;
     if (!report.interviewType) report.interviewType = interview.interviewType;
 
-    // Generate Puppeteer PDF Buffer
-    const pdfBuffer = await generatePDFBuffer(report, user, false);
+    // Generate Ultra-Detailed IntervuSetu PDF Buffer
+    const pdfBuffer = await generatePDF(report, user, interview);
 
     const safeName = (report.role || "Interview").replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_]/g, "");
     const candidateName = (user?.name || "Candidate").replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_]/g, "");
