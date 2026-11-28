@@ -392,14 +392,14 @@ const handleWebhook = async (req, res, next) => {
  */
 const simulateDummyPayment = async (req, res, next) => {
   try {
-    const { orderId } = req.body;
-    const finalOrderId = orderId || `order_dev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const paymentId = `pay_dummy_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const { orderId, paymentId: passedPaymentId, signature: passedSignature } = req.body;
+    const finalOrderId = orderId || `order_demo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const paymentId = passedPaymentId || `pay_demo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const secret = process.env.RAZORPAY_KEY_SECRET || "dummysecret_for_dev_intervusetu";
 
     // Generate authentic HMAC signature for this dummy transaction
     const body = `${finalOrderId}|${paymentId}`;
-    const signature = crypto.createHmac("sha256", secret).update(body).digest("hex");
+    const signature = passedSignature || crypto.createHmac("sha256", secret).update(body).digest("hex");
 
     const currentUser = await User.findById(req.user.id);
     if (!currentUser) {

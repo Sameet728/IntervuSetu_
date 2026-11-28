@@ -369,21 +369,28 @@ const getMyInterviews = async (req, res, next) => {
       );
     }
 
-    // Join report scores for completed interviews
-    const reportIds = filtered
-      .filter((i) => i.reportId)
-      .map((i) => i.reportId);
+    // Join report scores for completed interviews (by interviewId or reportId)
+    const interviewIds = filtered.map((i) => i._id);
+    const explicitReportIds = filtered.filter((i) => i.reportId).map((i) => i.reportId);
 
     let reportsMap = {};
-    if (reportIds.length > 0) {
-      const reports = await Report.find({ _id: { $in: reportIds } })
+    if (interviewIds.length > 0) {
+      const queryConditions = [{ interviewId: { $in: interviewIds } }];
+      if (explicitReportIds.length > 0) {
+        queryConditions.push({ _id: { $in: explicitReportIds } });
+      }
+
+      const reports = await Report.find({ $or: queryConditions })
         .select("interviewId overallScore recommendation")
         .lean();
+
       reports.forEach((r) => {
-        reportsMap[r.interviewId.toString()] = {
-          overallScore: r.overallScore,
-          recommendation: r.recommendation,
-        };
+        if (r.interviewId) {
+          reportsMap[r.interviewId.toString()] = {
+            overallScore: r.overallScore,
+            recommendation: r.recommendation,
+          };
+        }
       });
     }
 
