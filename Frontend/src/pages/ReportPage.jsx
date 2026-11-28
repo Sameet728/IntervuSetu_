@@ -147,9 +147,14 @@ export default function ReportPage() {
           </span>
           <p className="t-h3 mt-4 text-ink">Report not available</p>
           <p className="t-sm mt-1.5">This report may still be generating, or the interview was removed.</p>
-          <Button className="mt-5" variant="secondary" onClick={() => navigate('/dashboard')}>
-            <ArrowLeft className="h-4 w-4" aria-hidden /> Back to dashboard
-          </Button>
+          <div className="mt-5 flex items-center justify-center gap-3">
+            <Button variant="secondary" onClick={() => navigate('/dashboard')}>
+              <ArrowLeft className="h-4 w-4" aria-hidden /> Back to dashboard
+            </Button>
+            <Button variant="primary" onClick={() => { setLoading(true); setRetries(0); }}>
+              Retry
+            </Button>
+          </div>
         </div>
       </div>
     </div>

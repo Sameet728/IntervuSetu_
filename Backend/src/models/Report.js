@@ -1,5 +1,14 @@
 const mongoose = require("mongoose");
 
+const proctoringViolationSchema = new mongoose.Schema(
+  {
+    type: { type: String },
+    timestamp: { type: Date, default: Date.now },
+    details: { type: String, default: "" },
+  },
+  { _id: false }
+);
+
 const reportSchema = new mongoose.Schema(
   {
     interviewId: {
@@ -184,7 +193,7 @@ const reportSchema = new mongoose.Schema(
 
     // Proctoring summary
     violationCount: Number,
-    violations: [{ type: String, timestamp: Date, details: String }],
+    violations: [proctoringViolationSchema],
     autoSubmitted: Boolean,
 
     // Interview transcript (full)

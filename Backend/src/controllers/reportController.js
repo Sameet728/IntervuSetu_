@@ -25,7 +25,27 @@ const getReport = async (req, res, next) => {
 
     // Generate if missing but interview is complete
     if (!report && ["completed", "auto_submitted"].includes(interview.status)) {
-      report = await buildReport(interview._id);
+      try {
+        const generated = await buildReport(interview._id);
+        report = generated?.toObject ? generated.toObject() : generated;
+      } catch (err) {
+        console.error("buildReport on demand failed:", err);
+      }
+    }
+
+    // If an interview was left in_progress or abandoned, finalize and generate
+    if (!report && !["completed", "auto_submitted"].includes(interview.status)) {
+      try {
+        await Interview.findByIdAndUpdate(interview._id, {
+          status: "auto_submitted",
+          autoSubmitted: true,
+          completedAt: new Date(),
+        });
+        const generated = await buildReport(interview._id);
+        report = generated?.toObject ? generated.toObject() : generated;
+      } catch (err) {
+        console.error("Finalizing abandoned interview failed:", err);
+      }
     }
 
     if (!report) {

@@ -753,9 +753,9 @@ const buildReport = async (interviewId) => {
 
     violationCount: interview.violationCount || 0,
     violations: (interview.violations || []).slice(0, 40).map((v) => ({
-      type: v.type,
-      timestamp: v.timestamp,
-      details: text(v.details, 240),
+      type: typeof v === "object" ? (v?.type || "violation") : String(v || "violation"),
+      timestamp: v?.timestamp || new Date(),
+      details: text(typeof v === "object" ? v?.details : "", 240),
     })),
     autoSubmitted: Boolean(interview.autoSubmitted),
     transcriptText: formatTranscriptText(transcript),
