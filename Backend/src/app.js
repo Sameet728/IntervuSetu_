@@ -22,6 +22,9 @@ const { errorHandler, notFound } = require("./middlewares/errorMiddleware");
 
 const app = express();
 
+// Enable trust proxy for reverse proxies (Render, Vercel, Cloudflare, AWS)
+app.set("trust proxy", 1);
+
 // ─── Security Middleware ────────────────────────────────────────────
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }, // allow static file serving
@@ -69,6 +72,8 @@ app.use(cors({
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
   message: { success: false, message: "Too many requests. Try again later." },
 });
 app.use("/api/auth", limiter);

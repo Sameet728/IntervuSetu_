@@ -81,6 +81,5 @@ const templateSchema = new mongoose.Schema(
 );
 
 templateSchema.index({ organizationId: 1, createdAt: -1 });
-templateSchema.index({ shareCode: 1 });
 
 module.exports = mongoose.model("InterviewTemplate", templateSchema);

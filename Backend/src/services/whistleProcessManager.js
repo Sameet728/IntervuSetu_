@@ -38,11 +38,27 @@ function ensureWhistleRunning() {
       return true;
     }
 
+    // 2. Check if running in a cloud deployment environment (Render, Vercel, etc.)
+    const isCloudDeploy = Boolean(
+      process.env.RENDER ||
+      process.env.VERCEL ||
+      process.env.RAILWAY_ENVIRONMENT ||
+      process.env.FLY_APP_NAME ||
+      (process.env.NODE_ENV === "production" && !process.env.ENABLE_LOCAL_WHISTLE)
+    );
+
+    if (isCloudDeploy) {
+      console.log(`☁️ Cloud environment detected (${process.env.RENDER ? "Render" : "Production"}). Local Edge AI runs on candidate devices; Cloud AI fallback (Groq & Gemini) active on server.`);
+      isStarting = false;
+      return false;
+    }
+
     if (isStarting) return true;
     isStarting = true;
 
     console.log(`🚀 Auto-starting Whistle Neural STT & Qwen 2.5 server on port ${WHISTLE_PORT}...`);
 
+    let processExited = false;
     // Choose python executable
     const pythonCmd = process.platform === "win32" ? "python" : "python3";
 
@@ -69,15 +85,19 @@ function ensureWhistleRunning() {
       });
 
       whistleProcess.on("exit", (code, signal) => {
-        console.warn(`[Whistle AI] Process exited with code ${code} (${signal})`);
+        processExited = true;
+        if (code !== 0 && code !== null) {
+          console.warn(`[Whistle AI] Local AI process stopped (code ${code}). Cloud fallback active.`);
+        }
         whistleProcess = null;
         isStarting = false;
         startPromise = null;
       });
 
-      // Poll until healthy (up to 20 seconds)
+      // Poll until healthy (up to 15 seconds), or abort immediately if process died
       const startTime = Date.now();
-      while (Date.now() - startTime < 20000) {
+      while (Date.now() - startTime < 15000) {
+        if (processExited) break;
         await new Promise((r) => setTimeout(r, 600));
         if (await isWhistleHealthy(800)) {
           console.log(`✅ Whistle Neural STT & Qwen 2.5 successfully online on port ${WHISTLE_PORT}!`);
@@ -86,11 +106,13 @@ function ensureWhistleRunning() {
         }
       }
 
-      console.warn(`⚠️ Whistle startup timed out after 20s, but process is still running.`);
+      if (!processExited) {
+        console.warn(`⚠️ Whistle startup timed out, continuing in background.`);
+      }
       isStarting = false;
       return false;
     } catch (err) {
-      console.error(`❌ Failed to auto-start Whistle server:`, err.message);
+      console.warn(`ℹ️ Note: Whistle local server could not be started (${err.message}). Cloud AI active.`);
       isStarting = false;
       startPromise = null;
       return false;

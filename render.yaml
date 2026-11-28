@@ -30,3 +30,9 @@ services:
         value: dummysecret_for_dev_intervusetu
       - key: RAZORPAY_WEBHOOK_SECRET
         value: dummy_webhook_secret_intervusetu_2026
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        value: IntervuSetu <support@elvaristech.online>
+      - key: CONTACT_TO_EMAIL
+        value: support@elvaristech.online
